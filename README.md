@@ -27,25 +27,45 @@ O script instala/verifica, via `winget`:
 
 > **Reinicie o Windows** depois, se algum driver foi instalado agora — drivers de kernel costumam só ficar 100% ativos após um reboot.
 
-### 2. Rodar o Experimento 1 (leitura de controle)
+### 2. Experimento 1 — leitura de controle ✅ concluído
 
 Dois backends, porque os controles não falam a mesma língua:
 
 ```powershell
 cd poc\ControllerMapper.Poc
 
-# Backend HID/DInput  -> DS4 e 8BitDo em modo D (mostra o report bruto decodificado)
+# Backend HID/DInput  -> DS4 (nativo) e 8BitDo em modo D; decodifica sticks/gatilhos/botões
 dotnet run
+
+# Idem, porém SEM a deadzone do DS4 (mostra o drift bruto dos sticks)
+dotnet run -- raw
 
 # Backend XInput      -> 8BitDo em modo X e Xbox (estado normalizado, LT/RT independentes, botões nomeados)
 dotnet run -- xinput
 ```
 
-No modo HID, liste os dispositivos, escolha o índice e mexa nos controles — cada mudança aparece em hex,
-com o report do 8BitDo já decodificado. No modo XInput, o primeiro controle conectado é lido direto.
+No modo HID, liste os dispositivos, escolha o índice e mexa nos controles. Para DS4 e 8BitDo o report já sai
+decodificado (eixos/gatilhos/botões nomeados); o DS4 ainda **calibra o centro dos sticks** ao abrir. No modo
+XInput, o primeiro controle conectado é lido direto. Toda sessão é gravada em `poc\ControllerMapper.Poc\logs\`.
 
-> O **DS4 é HID nativo** (use o backend HID). O **8BitDo em modo X** e controles Xbox usam o backend XInput.
-> Para colocar o 8BitDo em modo X, normalmente segure **START + X** ao ligar.
+> O **DS4 é HID nativo** (use o backend HID; gatilhos L2/R2 **independentes**). O **8BitDo em modo X** e controles
+> Xbox usam o backend XInput. Para colocar o 8BitDo em modo X, normalmente segure **START + X** ao ligar.
+
+**Resultado:** ✅ os dois backends leem os dois controles com latência instantânea. Layout dos reports e achados
+em [`docs/POC_ROADMAP.md`](./docs/POC_ROADMAP.md).
+
+### 3. Experimento 2 — controle virtual (ViGEmBus) 🟡 próximo
+
+Cria um **Xbox 360 virtual** e o move por código (sem controle físico), pra confirmar que o Windows o trata como
+hardware real:
+
+```powershell
+cd poc\ControllerMapper.Poc
+dotnet run -- virtual
+```
+
+Depois abra **Win+R → `joy.cpl`** e veja o "Controller (Xbox 360 For Windows)" reagir sozinho.
+**Pré-requisito:** ViGEmBus instalado via `setup.ps1` (e reboot, se o driver foi instalado agora).
 
 ---
 

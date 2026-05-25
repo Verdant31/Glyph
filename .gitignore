@@ -13,3 +13,9 @@ obj/
 # OS
 Thumbs.db
 .DS_Store
+
+# Claude Code (local settings)
+**/.claude/settings.local.json
+
+# POC runtime logs (sessoes do Experimento 1)
+logs/
