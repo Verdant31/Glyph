@@ -54,7 +54,7 @@ XInput, o primeiro controle conectado é lido direto. Toda sessão é gravada em
 **Resultado:** ✅ os dois backends leem os dois controles com latência instantânea. Layout dos reports e achados
 em [`docs/POC_ROADMAP.md`](./docs/POC_ROADMAP.md).
 
-### 3. Experimento 2 — controle virtual (ViGEmBus) 🟡 próximo
+### 3. Experimento 2 — controle virtual (ViGEmBus) ✅ concluído
 
 Cria um **Xbox 360 virtual** e o move por código (sem controle físico), pra confirmar que o Windows o trata como
 hardware real:
@@ -64,8 +64,27 @@ cd poc\ControllerMapper.Poc
 dotnet run -- virtual
 ```
 
-Depois abra **Win+R → `joy.cpl`** e veja o "Controller (Xbox 360 For Windows)" reagir sozinho.
+Abra **Win+R → `joy.cpl`**: o "Controller (Xbox 360 For Windows)" aparece e reage sozinho. ✅ Confirmado.
 **Pré-requisito:** ViGEmBus instalado via `setup.ps1` (e reboot, se o driver foi instalado agora).
+
+### 4. Experimento 3 — ocultar o físico (HidHide) 🟡 próximo
+
+Abordagem **programática** (sem GUI): a POC configura o HidHide por código para esconder o controle físico de todos
+os apps, menos dela mesma — eliminando o "input dobrado". Não precisa de admin pra rodar (só a instalação do driver
+precisou).
+
+```powershell
+cd poc\ControllerMapper.Poc
+dotnet run -- hide
+```
+
+Escolha o controle (o **DS4** é o caso limpo, HID puro). A POC se coloca na allowlist, oculta o controle e continua
+lendo ele aqui — enquanto no **`joy.cpl`** ele deve ter **sumido**. Ao sair (Ctrl+C), o estado do HidHide é
+**restaurado** automaticamente (o controle volta a aparecer).
+**Pré-requisito:** HidHide instalado via `setup.ps1` (e reboot).
+
+> Nuance: o HidHide oculta a interface **HID**. Controles **XInput** (8BitDo em modo X, Xbox) podem continuar
+> visíveis pelo subsistema XInput mesmo ocultos no HID — por isso o DS4 (HID puro) é o teste limpo.
 
 ---
 
@@ -117,7 +136,7 @@ com **mouse/teclado**, o mapeamento relevante ali é controle → teclado/mouse 
 
 ## Stack
 
-C# / .NET 8 (`net8.0-windows`). Pacotes: `HidSharp` (leitura HID) e `Nefarius.ViGEm.Client` (controle virtual).
+C# / .NET 8 (`net8.0-windows`). Pacotes: `HidSharp` (leitura HID), `Nefarius.ViGEm.Client` (controle virtual) e `Nefarius.Drivers.HidHide` (ocultar o físico).
 Se o `dotnet restore` reclamar de alguma versão fixada, rode `dotnet add package <nome>` para puxar a mais recente.
 
 > A camada de saída de gamepad deve ficar atrás de uma interface, porque o ViGEmBus está arquivado e pode,
