@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- net8.0-windows: a POC depende de drivers/APIs Windows-only -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>ControllerMapper.Poc</AssemblyName>
+    <RootNamespace>ControllerMapper.Poc</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Leitura do controle fisico no nivel HID (Experimento 1) -->
+    <PackageReference Include="HidSharp" Version="2.1.0" />
+    <!-- Controle virtual via ViGEmBus (Experimento 2 em diante) -->
+    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
+  </ItemGroup>
+
+</Project>
