@@ -43,6 +43,8 @@ internal static class Program
             VirtualPad.Run();
         else if (mode is "hide" or "h")
             HideExp.Run();
+        else if (mode is "passthrough" or "pt")
+            PassthroughExp.Run();
         else if (mode is "raw" or "r")
             RunHid(rawMode: true);
         else

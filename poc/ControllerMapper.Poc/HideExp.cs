@@ -212,7 +212,7 @@ internal static class HideExp
     //         ->  HID\{00001124-0000-1000-8000-00805f9b34fb}_VID&0002054C_PID&09CC\8&XXXX&0&0000
     // Critico: no caminho BT existem DOIS GUIDs (o HID Service GUID no meio + o
     // interface GUID no fim). Tem que cortar pelo ULTIMO `{`, nao pelo primeiro.
-    static string PathToInstanceId(string path)
+    internal static string PathToInstanceId(string path)
     {
         if (string.IsNullOrEmpty(path)) return "";
 

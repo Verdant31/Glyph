@@ -91,6 +91,28 @@ lendo ele aqui — enquanto no **`joy.cpl`** ele deve ter **sumido**. Ao sair (C
 > modernos) continuam vendo controles em modo XInput **mesmo escondidos no HID**. Por isso o Exp. 4 (passthrough)
 > vai usar **DS4 físico** (HID nativo, caso limpo) → Xbox 360 virtual.
 
+### 5. Experimento 4 — passthrough ponta a ponta ✅ concluído
+
+Encadeia os exps 1+2+3 num único binário: DS4 físico oculto → lido → traduzido → enviado pro Xbox 360 virtual.
+**É o gate de viabilidade técnica do projeto.**
+
+```powershell
+cd poc\ControllerMapper.Poc
+dotnet run -- passthrough     # alias: pt
+```
+
+Conecte o DS4, abra o `joy.cpl`, rode o comando. O `Wireless Controller` (DS4) some e dá lugar ao
+`Controller (XBOX 360 For Windows)` — todo input do DS4 vai pro virtual em tempo real. Abra um jogo (ex.: Hero
+Siege) e jogue normalmente; o jogo vê **apenas** o virtual, sem input dobrado. Ctrl+C restaura tudo.
+
+**Resultado:** ✅ validado com DS4 (via Bluetooth) + Hero Siege. Mapping fixo 1:1 com tradução de eixos (deadzone
+calibrada + Y invertido), gatilhos analógicos independentes, botões por posição (□→X, X→A, O→B, △→Y), D-pad
+expandido. Detalhes do mapping em [`docs/POC_ROADMAP.md`](./docs/POC_ROADMAP.md).
+
+> 📐 Latência **não foi medida** aqui (escopo do Exp. 8). Em teste subjetivo nada perceptível, e o caminho é
+> arquiteturalmente favorável (leitura HID bloqueante, tradução em µs, ViGEmBus IOCTL rápido) — mas isso é
+> raciocínio, não medida.
+
 ---
 
 ## Estrutura do projeto
@@ -109,7 +131,8 @@ controller-mapper/
 │     ├─ ControllerMapper.Poc.csproj
 │     ├─ Program.cs         # Exp. 1: leitura HID + XInput
 │     ├─ VirtualPad.cs      # Exp. 2: controle Xbox 360 virtual (ViGEmBus)
-│     └─ HideExp.cs         # Exp. 3: ocultação programática (HidHide)
+│     ├─ HideExp.cs         # Exp. 3: ocultação programática (HidHide)
+│     └─ PassthroughExp.cs  # Exp. 4: passthrough ponta a ponta (DS4 oculto → X360 virtual)
 └─ src/                     # projeto REAL (reservado; ver src/README.md)
 ```
 
