@@ -67,7 +67,7 @@ dotnet run -- virtual
 Abra **Win+R → `joy.cpl`**: o "Controller (Xbox 360 For Windows)" aparece e reage sozinho. ✅ Confirmado.
 **Pré-requisito:** ViGEmBus instalado via `setup.ps1` (e reboot, se o driver foi instalado agora).
 
-### 4. Experimento 3 — ocultar o físico (HidHide) 🟡 próximo
+### 4. Experimento 3 — ocultar o físico (HidHide) ✅ concluído
 
 Abordagem **programática** (sem GUI): a POC configura o HidHide por código para esconder o controle físico de todos
 os apps, menos dela mesma — eliminando o "input dobrado". Não precisa de admin pra rodar (só a instalação do driver
@@ -83,8 +83,13 @@ lendo ele aqui — enquanto no **`joy.cpl`** ele deve ter **sumido**. Ao sair (C
 **restaurado** automaticamente (o controle volta a aparecer).
 **Pré-requisito:** HidHide instalado via `setup.ps1` (e reboot).
 
-> Nuance: o HidHide oculta a interface **HID**. Controles **XInput** (8BitDo em modo X, Xbox) podem continuar
-> visíveis pelo subsistema XInput mesmo ocultos no HID — por isso o DS4 (HID puro) é o teste limpo.
+**Resultado:** ✅ testado em DS4 (HID via Bluetooth) e 8BitDo (modos D e X). Em todos os casos o controle some do
+`joy.cpl` enquanto a POC continua lendo, e a config é restaurada ao sair. Detalhes (incluindo um bug do parser de
+*instance ID* descoberto no DS4 via BT) em [`docs/POC_ROADMAP.md`](./docs/POC_ROADMAP.md).
+
+> ⚠️ **Limitação conhecida:** o HidHide é filtro do *stack* HID. Apps que usam a API **XInput** (Steam, jogos
+> modernos) continuam vendo controles em modo XInput **mesmo escondidos no HID**. Por isso o Exp. 4 (passthrough)
+> vai usar **DS4 físico** (HID nativo, caso limpo) → Xbox 360 virtual.
 
 ---
 
@@ -103,7 +108,8 @@ controller-mapper/
 │  └─ ControllerMapper.Poc/
 │     ├─ ControllerMapper.Poc.csproj
 │     ├─ Program.cs         # Exp. 1: leitura HID + XInput
-│     └─ VirtualPad.cs      # Exp. 2: controle Xbox 360 virtual (ViGEmBus)
+│     ├─ VirtualPad.cs      # Exp. 2: controle Xbox 360 virtual (ViGEmBus)
+│     └─ HideExp.cs         # Exp. 3: ocultação programática (HidHide)
 └─ src/                     # projeto REAL (reservado; ver src/README.md)
 ```
 

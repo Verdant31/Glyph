@@ -41,6 +41,8 @@ internal static class Program
             RunXInput();
         else if (mode is "virtual" or "v")
             VirtualPad.Run();
+        else if (mode is "hide" or "h")
+            HideExp.Run();
         else if (mode is "raw" or "r")
             RunHid(rawMode: true);
         else

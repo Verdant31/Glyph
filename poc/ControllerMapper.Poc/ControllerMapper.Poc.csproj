@@ -18,6 +18,8 @@
     <PackageReference Include="HidSharp" Version="2.1.0" />
     <!-- Controle virtual via ViGEmBus (Experimento 2 em diante) -->
     <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
+    <!-- Ocultar o controle fisico - device firewall (Experimento 3) -->
+    <PackageReference Include="Nefarius.Drivers.HidHide" Version="3.3.0" />
   </ItemGroup>
 
 </Project>
