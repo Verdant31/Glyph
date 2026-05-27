@@ -1,0 +1,8 @@
+{
+  "name": "swap-ab",
+  "description": "Troca os botoes X e O do DS4 (Cross<->Circle). No Xbox 360 virtual, pressionar X do DS4 acende B; pressionar O acende A.",
+  "buttons": {
+    "Cross":  "B",
+    "Circle": "A"
+  }
+}

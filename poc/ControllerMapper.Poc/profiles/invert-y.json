@@ -1,0 +1,8 @@
+{
+  "name": "invert-y",
+  "description": "Inverte os eixos Y de ambos os sticks (estilo flight sim: stick pra cima = camera/personagem pra baixo).",
+  "axes": {
+    "LeftStickY":  { "invert": true },
+    "RightStickY": { "invert": true }
+  }
+}

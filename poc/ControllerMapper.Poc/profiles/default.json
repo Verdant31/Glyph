@@ -1,0 +1,4 @@
+{
+  "name": "default",
+  "description": "Mapping 1:1 explicito - equivalente ao exp 4 (sem remapeamento). Comprova o fall-through: sem 'buttons' ou 'axes' o engine usa o default em tudo."
+}

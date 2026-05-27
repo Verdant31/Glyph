@@ -22,4 +22,12 @@
     <PackageReference Include="Nefarius.Drivers.HidHide" Version="3.3.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Perfis JSON do Experimento 5: copia pro bin pra exe standalone funcionar
+         tambem (dotnet run usa cwd do projeto, entao ja acharia sem isto). -->
+    <None Update="profiles\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

@@ -113,6 +113,24 @@ expandido. Detalhes do mapping em [`docs/POC_ROADMAP.md`](./docs/POC_ROADMAP.md)
 > arquiteturalmente favorável (leitura HID bloqueante, tradução em µs, ViGEmBus IOCTL rápido) — mas isso é
 > raciocínio, não medida.
 
+### 6. Experimento 5 — remapeamento via perfil JSON ✅ concluído
+
+Mesmo pipeline do exp 4, mas o mapping deixa de ser hardcoded — vem de um arquivo JSON carregado no startup.
+É a base do produto inteiro (sem isso é só passthrough sem propósito).
+
+```powershell
+cd poc\ControllerMapper.Poc
+dotnet run -- remap                              # usa profiles/default.json
+dotnet run -- remap profiles/swap-ab.json        # troca Cross<->Circle
+dotnet run -- rm    profiles/invert-y.json       # inverte os eixos Y
+```
+
+Perfis-exemplo commitados em [`poc/ControllerMapper.Poc/profiles/`](./poc/ControllerMapper.Poc/profiles/).
+O que não está no perfil cai pro mapping padrão (fall-through), então perfis curtos só listam as diferenças.
+Schema completo (botões + transforms de eixo) em [`docs/POC_ROADMAP.md`](./docs/POC_ROADMAP.md).
+
+**Resultado:** ✅ os três perfis validados no joy.cpl + `swap-ab.json` validado dentro do Hero Siege.
+
 ---
 
 ## Estrutura do projeto
@@ -132,7 +150,10 @@ controller-mapper/
 │     ├─ Program.cs         # Exp. 1: leitura HID + XInput
 │     ├─ VirtualPad.cs      # Exp. 2: controle Xbox 360 virtual (ViGEmBus)
 │     ├─ HideExp.cs         # Exp. 3: ocultação programática (HidHide)
-│     └─ PassthroughExp.cs  # Exp. 4: passthrough ponta a ponta (DS4 oculto → X360 virtual)
+│     ├─ PassthroughExp.cs  # Exp. 4: passthrough ponta a ponta (DS4 oculto → X360 virtual)
+│     ├─ Profile.cs         # Exp. 5: modelo + carregamento do perfil JSON
+│     ├─ RemapExp.cs        # Exp. 5: passthrough com remapeamento data-driven
+│     └─ profiles/          # Exp. 5: perfis-exemplo (default, swap-ab, invert-y)
 └─ src/                     # projeto REAL (reservado; ver src/README.md)
 ```
 
