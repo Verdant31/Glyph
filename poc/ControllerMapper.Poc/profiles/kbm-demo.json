@@ -1,0 +1,18 @@
+{
+  "name": "kbm-demo",
+  "description": "Exp 6: Square = Space (pulo), R1 = clique esquerdo, RightStick = mouse. Cross continua A do Xbox (fall-through prova que KB/M coexiste com gamepad no mesmo perfil).",
+  "buttons": {
+    "Square": "key:Space",
+    "R1": "mouse:left"
+  },
+  "axes": {
+    "RightStickX": {
+      "mouse": "x",
+      "sensitivity": 3000
+    },
+    "RightStickY": {
+      "mouse": "y",
+      "sensitivity": 3000
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "kbm-wasd",
+  "description": "Exp 7: stick esquerdo = WASD, stick direito = mouse, R1 = clique esquerdo, L1 = clique direito. Perfil de teclado+mouse puro (FPS no controle).",
+  "buttons": {
+    "R1": "mouse:left",
+    "L1": "mouse:right"
+  },
+  "axes": {
+    "LeftStickX": { "keyNeg": "A", "keyPos": "D" },
+    "LeftStickY": { "keyNeg": "W", "keyPos": "S" },
+    "RightStickX": { "mouse": "x", "sensitivity": 2000 },
+    "RightStickY": { "mouse": "y", "sensitivity": 2000 }
+  }
+}

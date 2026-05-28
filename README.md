@@ -131,6 +131,30 @@ Schema completo (botões + transforms de eixo) em [`docs/POC_ROADMAP.md`](./docs
 
 **Resultado:** ✅ os três perfis validados no joy.cpl + `swap-ab.json` validado dentro do Hero Siege.
 
+### 7. Experimento 6 — saída de teclado/mouse ✅ concluído
+
+O mesmo perfil JSON agora também emite **teclas e cliques de mouse via `SendInput`** (Win32) — alternativa ao
+gamepad virtual pra jogos mouse+teclado. Targets de botão ganham prefixos: `"key:Space"` dispara a tecla,
+`"mouse:left"` o clique. Eixos podem desviar pra mouse (`{ "mouse": "x", "sensitivity": 3000 }`, em **px/seg**)
+ou virar duas teclas digitais com threshold (`{ "keyNeg": "A", "keyPos": "D" }`, estilo WASD).
+
+```powershell
+cd poc\ControllerMapper.Poc
+dotnet run -- remap profiles/kbm-demo.json   # Square=Space, R1=clique, RightStick=mouse
+dotnet run -- remap profiles/kbm-wasd.json   # LeftStick=WASD, RightStick=mouse (FPS no controle)
+```
+
+**Resultado:** ✅ validado no Notepad + CS:GO (jogo com Raw Input). Stick→mouse funciona com sensibilidade alta
+(3000 px/seg) — cada jogo escala input de mouse de jeito diferente, **tuning por jogo é esperado**.
+
+> ⚠️ **Caveats descobertos** (corrigidos no código + documentados em `docs/POC_ROADMAP.md`):
+> - **Steam Input agarra o DS4** mesmo com HidHide ativo — desligue "Compatibilidade com controles de PlayStation"
+>   em Steam → Config → Controle → avançado.
+> - **DS4 em Bluetooth troca o formato do report quando Steam/SDL toca nele** (`0x01` → `0x11`); a POC agora aceita
+>   ambos via `TryNormalizeDs4`. Power-cycle do controle volta pro `0x01`.
+> - **Mouse precisa de cadência fixa** (taxa de report do DS4 via BT é jittery) — o código emite movimento numa
+>   thread dedicada a ~500Hz com `timeBeginPeriod(1)`.
+
 ---
 
 ## Estrutura do projeto
@@ -151,9 +175,10 @@ controller-mapper/
 │     ├─ VirtualPad.cs      # Exp. 2: controle Xbox 360 virtual (ViGEmBus)
 │     ├─ HideExp.cs         # Exp. 3: ocultação programática (HidHide)
 │     ├─ PassthroughExp.cs  # Exp. 4: passthrough ponta a ponta (DS4 oculto → X360 virtual)
-│     ├─ Profile.cs         # Exp. 5: modelo + carregamento do perfil JSON
-│     ├─ RemapExp.cs        # Exp. 5: passthrough com remapeamento data-driven
-│     └─ profiles/          # Exp. 5: perfis-exemplo (default, swap-ab, invert-y)
+│     ├─ Profile.cs         # Exp. 5+6: modelo + carregamento do perfil JSON
+│     ├─ RemapExp.cs        # Exp. 5+6: engine data-driven (X360 + teclado/mouse)
+│     ├─ WinInput.cs        # Exp. 6: P/Invoke SendInput + helpers de teclado/mouse
+│     └─ profiles/          # Perfis-exemplo (default, swap-ab, invert-y, kbm-demo, kbm-wasd)
 └─ src/                     # projeto REAL (reservado; ver src/README.md)
 ```
 
