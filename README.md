@@ -175,6 +175,39 @@ a nova no tick seguinte).
 ~1 s; abre cs2 por cima, swap pra kbm-wasd; fecha cs2, volta pra kbm-demo do Notepad; fecha Notepad, volta pra
 default). Cleanup graceful em todos os cenários de erro (DS4 desconectado, perfil inexistente, Ctrl+C).
 
+### 9. Experimento 8 — medição instrumentada de latência ✅ concluído
+
+Instrumenta o hot path (`ApplyProfile + SubmitReport`) com `Stopwatch` (QPC, ~100 ns) e reporta avg/p50/p95/p99/max
+periódicos + summary final com p99.9.
+
+```powershell
+cd poc\ControllerMapper.Poc
+dotnet run -- bench                              # default.json (mínimo)
+dotnet run -- bench profiles/kbm-wasd.json       # pior caso (mouse + WASD)
+dotnet run -- b     profiles/kbm-demo.json       # alias
+```
+
+**Resultado:** ✅ avg **0.12–0.16 ms** em três perfis — **uma ordem de magnitude abaixo** do alvo de 2 ms do
+roadmap. p99 < 1 ms; max < 17 ms (spike isolado de GC). Inter-report USB ~1.47 ms (~680 Hz, cadência máxima do
+DS4). **Latência não é risco do produto.**
+
+### 10. Experimento 9 — smoke test de anti-cheat ✅ concluído (informalmente)
+
+Validação informal durante os exps 6/8 em **CS:GO** (VAC, user-mode) e **Arena Breakout** (ACE-style, kernel-mode) —
+sem bloqueio ou aviso em nenhum dos dois. Cobre os dois tipos de AC em títulos competitivos. **Vanguard**
+(TFT/Valorant) não foi testado deliberadamente — vira política de produto (lista de compatibilidade) se precisar.
+
+---
+
+## 🎯 POC FECHADA — viabilidade técnica provada
+
+Todos os 9 experimentos do roadmap passaram. O gate de decisão (exps 1–4 verdes, 5/6 verdes, 8 sem lag, 7
+funcional) foi atendido **com folga**. Detalhes em [`docs/POC_ROADMAP.md`](./docs/POC_ROADMAP.md).
+
+**Próximo passo:** refatorar do POC para o produto real em `src/` — engine como biblioteca, UI tray, sistema
+completo de perfis, instalador. O código em `poc/` permanece como referência e como sandbox de experimentação,
+não como base de produção.
+
 ---
 
 ## Estrutura do projeto
@@ -201,6 +234,7 @@ controller-mapper/
 │     ├─ GameWatcher.cs     # Exp. 7: WMI watcher de processos
 │     ├─ ProfileMap.cs      # Exp. 7: modelo + loader do profile-map.json
 │     ├─ AutoExp.cs         # Exp. 7: entry point auto (watcher + hot-swap de perfil)
+│     ├─ BenchExp.cs        # Exp. 8: medição instrumentada de overhead
 │     ├─ profile-map.json   # Exp. 7: mapa exe → perfil
 │     └─ profiles/          # Perfis-exemplo (default, swap-ab, invert-y, kbm-demo, kbm-wasd)
 └─ src/                     # projeto REAL (reservado; ver src/README.md)

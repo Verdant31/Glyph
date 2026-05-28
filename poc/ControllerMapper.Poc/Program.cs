@@ -49,6 +49,8 @@ internal static class Program
             RemapExp.Run(args);
         else if (mode is "auto" or "a")
             AutoExp.Run(args);
+        else if (mode is "bench" or "b")
+            BenchExp.Run(args);
         else if (mode is "raw" or "r")
             RunHid(rawMode: true);
         else
