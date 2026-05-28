@@ -54,25 +54,27 @@ using Nefarius.ViGEm.Client.Targets.Xbox360;
 
 internal static class RemapExp
 {
-    const ushort DS4_VID = 0x054C;
-    const ushort DS4_PID = 0x09CC;
-    const int DS4_AXIS_DEADZONE = 8;
-    const int DS4_CALIBRATION_MS = 500;
+    // Constantes e estado expostos como 'internal' pra que AutoExp (exp 7)
+    // possa reusar o mesmo engine sem duplicar — single-use por processo.
+    internal const ushort DS4_VID = 0x054C;
+    internal const ushort DS4_PID = 0x09CC;
+    internal const int DS4_AXIS_DEADZONE = 8;
+    internal const int DS4_CALIBRATION_MS = 500;
     // Sem report valido por este tempo => assume que o DS4 foi agarrado por outro
     // app (ex.: Steam Input reagarra no alt-tab) e reabre o stream pra se recuperar.
-    const int DS4_STALL_MS = 1500;
+    internal const int DS4_STALL_MS = 1500;
 
-    // Estado de edge detection (exp 6). Estatico porque RemapExp e single-use
-    // por processo: Run() reseta no startup; cleanup libera tudo no shutdown.
-    static readonly HashSet<VirtualKey> _previousKeys = new();
-    static readonly HashSet<MouseButton> _previousMouseBtns = new();
-    static double _mouseAccumX;   // fracao de pixel retida pelo emissor de mouse
-    static double _mouseAccumY;
+    // Estado de edge detection (exp 6). Estatico porque o engine e single-use
+    // por processo: o entry point reseta no startup; cleanup libera tudo no shutdown.
+    internal static readonly HashSet<VirtualKey> _previousKeys = new();
+    internal static readonly HashSet<MouseButton> _previousMouseBtns = new();
+    internal static double _mouseAccumX;   // fracao de pixel retida pelo emissor de mouse
+    internal static double _mouseAccumY;
     // Velocidade-alvo do mouse em PX/SEGUNDO (escrita pelo loop de leitura a cada
     // report, lida pela thread emissora). Mouse e relativo: desacoplar a emissao da
     // taxa de report e o que deixa a camera suave no Bluetooth (taxa baixa + jitter).
-    static double _mouseVelX;
-    static double _mouseVelY;
+    internal static double _mouseVelX;
+    internal static double _mouseVelY;
 
     // =========================================================
     //  Entry point
@@ -378,7 +380,7 @@ internal static class RemapExp
     // =========================================================
     //  Engine: aplica o perfil num report DS4 -> X360 + KB/M
     // =========================================================
-    static void ApplyProfile(byte[] r, byte[] centers, Profile profile, IXbox360Controller pad)
+    internal static void ApplyProfile(byte[] r, byte[] centers, Profile profile, IXbox360Controller pad)
     {
         // Coleta o estado deste tick em tres sets separados (um por canal de saida).
         // HashSet garante que multiplas entradas DS4 mapeando o mesmo alvo viram OR.
@@ -571,7 +573,7 @@ internal static class RemapExp
     // regulares na velocidade implicada pela ultima deflexao lida.
     // Nota: _mouseVelX/Y sao escritos por outra thread (o loop de leitura); a corrida e
     // benigna (no pior caso uma velocidade defasada por ~1 tick).
-    static void MouseEmitLoop(Func<bool> isRunning)
+    internal static void MouseEmitLoop(Func<bool> isRunning)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         double last = 0;
@@ -594,7 +596,7 @@ internal static class RemapExp
 
     // Para o mouse imediatamente (zera velocidade e fracao). Chamado quando os reports
     // somem (stall/IOException) pra o cursor nao continuar derivando, e na saida.
-    static void StopMouse()
+    internal static void StopMouse()
     {
         _mouseVelX = 0;
         _mouseVelY = 0;
@@ -619,7 +621,7 @@ internal static class RemapExp
 
     // Solta tudo que esta segurado no exit (Ctrl+C, exception, etc).
     // Sem isso, o OS continua "vendo" a tecla/botao pressionada apos a saida.
-    static void ReleaseAllHeldInputs()
+    internal static void ReleaseAllHeldInputs()
     {
         foreach (var vk in _previousKeys) WinInput.SendKey(vk, keyDown: false);
         _previousKeys.Clear();
@@ -647,7 +649,7 @@ internal static class RemapExp
     // =========================================================
     //  Validacao: warning leve, nunca trava o loop
     // =========================================================
-    static void ValidateProfileAndWarn(Profile profile)
+    internal static void ValidateProfileAndWarn(Profile profile)
     {
         if (profile.Buttons != null)
         {
@@ -761,7 +763,7 @@ internal static class RemapExp
     // O DS4 via BT troca pro 0x11 (e fica nele ate religar) quando um app le o
     // feature report 0x02 — Steam Input e jogos SDL2 fazem isso. Sem normalizar, todo
     // report 0x11 era descartado e o input "sumia". Retorna false pro que nao reconhece.
-    static bool TryNormalizeDs4(byte[] raw, int count, byte[] canon)
+    internal static bool TryNormalizeDs4(byte[] raw, int count, byte[] canon)
     {
         int off;
         if      (count >= 10 && raw[0] == 0x01) off = 0;   // USB / BT basico
@@ -776,7 +778,7 @@ internal static class RemapExp
     // Uma tentativa de reabrir o DS4 apos o stream cair. Re-enumera por VID/PID
     // (a conexao pode ter trocado de path, ex.: re-pareamento BT) com fallback pra
     // referencia atual, e abre com o mesmo timeout. Retorna null se nao conseguir.
-    static HidStream? TryReopenDs4(HidDevice fallback)
+    internal static HidStream? TryReopenDs4(HidDevice fallback)
     {
         try
         {
@@ -792,7 +794,7 @@ internal static class RemapExp
         return null;
     }
 
-    static byte[] CalibrateDs4Centers(HidStream stream, byte[] buffer)
+    internal static byte[] CalibrateDs4Centers(HidStream stream, byte[] buffer)
     {
         Console.WriteLine($"Calibrando centros dos sticks: NAO TOQUE no controle por ~{DS4_CALIBRATION_MS} ms...");
 
@@ -834,7 +836,7 @@ internal static class RemapExp
         return centers;
     }
 
-    static string SafeName(HidDevice d)
+    internal static string SafeName(HidDevice d)
     {
         try { return d.GetFriendlyName(); }
         catch { try { return d.GetProductName(); } catch { return "(sem nome)"; } }

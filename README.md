@@ -155,6 +155,26 @@ dotnet run -- remap profiles/kbm-wasd.json   # LeftStick=WASD, RightStick=mouse 
 > - **Mouse precisa de cadência fixa** (taxa de report do DS4 via BT é jittery) — o código emite movimento numa
 >   thread dedicada a ~500Hz com `timeBeginPeriod(1)`.
 
+### 8. Experimento 7 — detecção de jogo + troca automática de perfil ✅ concluído
+
+O app agora roda em background e troca de perfil **sozinho** quando um jogo da lista abre/fecha — via WMI
+(`__InstanceCreation/DeletionEvent` em `Win32_Process`, sem admin, latência ~1–2 s).
+
+```powershell
+cd poc\ControllerMapper.Poc
+dotnet run -- auto                          # usa profile-map.json
+dotnet run -- a profile-map.json            # alias
+```
+
+O `profile-map.json` mapeia `exe.exe → perfil.json`; um perfil **default** é obrigatório (cai pra ele quando nenhum
+jogo da lista está rodando). Múltiplos jogos abertos formam uma **pilha LIFO**: o mais recente ganha, ao fechar
+volta pro anterior. Edge detection das teclas continua válida no swap (mid-press solta a tecla antiga e dispara
+a nova no tick seguinte).
+
+**Resultado:** ✅ validado com Notepad + cs2.exe (Notepad como testbed barato — abre Notepad, perfil swap em
+~1 s; abre cs2 por cima, swap pra kbm-wasd; fecha cs2, volta pra kbm-demo do Notepad; fecha Notepad, volta pra
+default). Cleanup graceful em todos os cenários de erro (DS4 desconectado, perfil inexistente, Ctrl+C).
+
 ---
 
 ## Estrutura do projeto
@@ -178,6 +198,10 @@ controller-mapper/
 │     ├─ Profile.cs         # Exp. 5+6: modelo + carregamento do perfil JSON
 │     ├─ RemapExp.cs        # Exp. 5+6: engine data-driven (X360 + teclado/mouse)
 │     ├─ WinInput.cs        # Exp. 6: P/Invoke SendInput + helpers de teclado/mouse
+│     ├─ GameWatcher.cs     # Exp. 7: WMI watcher de processos
+│     ├─ ProfileMap.cs      # Exp. 7: modelo + loader do profile-map.json
+│     ├─ AutoExp.cs         # Exp. 7: entry point auto (watcher + hot-swap de perfil)
+│     ├─ profile-map.json   # Exp. 7: mapa exe → perfil
 │     └─ profiles/          # Perfis-exemplo (default, swap-ab, invert-y, kbm-demo, kbm-wasd)
 └─ src/                     # projeto REAL (reservado; ver src/README.md)
 ```

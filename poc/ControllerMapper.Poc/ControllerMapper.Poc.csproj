@@ -20,12 +20,18 @@
     <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
     <!-- Ocultar o controle fisico - device firewall (Experimento 3) -->
     <PackageReference Include="Nefarius.Drivers.HidHide" Version="3.3.0" />
+    <!-- WMI (Win32_Process events) pra detectar inicio/fim de jogo (Experimento 7) -->
+    <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Perfis JSON do Experimento 5: copia pro bin pra exe standalone funcionar
          tambem (dotnet run usa cwd do projeto, entao ja acharia sem isto). -->
     <None Update="profiles\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- Mapa exe->perfil do Experimento 7 -->
+    <None Update="profile-map.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

@@ -47,6 +47,8 @@ internal static class Program
             PassthroughExp.Run();
         else if (mode is "remap" or "rm")
             RemapExp.Run(args);
+        else if (mode is "auto" or "a")
+            AutoExp.Run(args);
         else if (mode is "raw" or "r")
             RunHid(rawMode: true);
         else

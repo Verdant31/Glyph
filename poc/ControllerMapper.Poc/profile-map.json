@@ -1,0 +1,9 @@
+{
+  "default": "profiles/default.json",
+  "games": {
+    "notepad.exe": "profiles/kbm-demo.json",
+    "csgo.exe": "profiles/kbm-wasd.json",
+    "cs2.exe": "profiles/kbm-wasd.json",
+    "HeroSiege.exe": "profiles/swap-ab.json"
+  }
+}
