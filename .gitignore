@@ -16,6 +16,7 @@ Thumbs.db
 
 # Claude Code (local settings)
 **/.claude/settings.local.json
+.work/
 # Claude Code (estado local do agente — memorias que ele acumula entre sessoes)
 memory/
 

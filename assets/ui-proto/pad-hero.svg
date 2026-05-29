@@ -1,0 +1,214 @@
+<svg width="1577" height="997" viewBox="0 0 1577 997" xmlns="http://www.w3.org/2000/svg">
+<!-- =====================================================================
+     CONTROLE (hero) — mapa do arquivo
+     =====================================================================
+     - Sistema de coordenadas: viewBox 0..1577 (x) por 0..997 (y).
+       y CRESCE PARA BAIXO. Centro horizontal do controle = x 783.
+     - Tudo é simetrico em torno de x=783: o lado direito eh espelho do
+       esquerdo (x_direito = 1566 - x_esquerdo).
+     - O TOPO do controle aparece em DOIS lugares que precisam bater:
+         (A) o contorno do CORPO  (<path class="body">)  -> borda + preenchimento
+         (B) a linha azul de cima (<path class="shell-top">) -> so o brilho azul
+       Se mexer na forma do topo, edite os MESMOS pontos nos dois.
+     - Seções na ordem do arquivo:
+         1) ESTILOS (cores/espessura/glow de cada peça)
+         2) FUNDO
+         3) CORPO (silhueta unica: ombros + laterais + grips)
+         4) LINHA AZUL DO TOPO (shell-top)
+         5) DIVISORIA carcaca/corpo (seam)
+         6) Rotulos L2 / R2
+         7) Bumpers L1 / R1
+         8) Centro (View/Menu + logo)
+         9) D-pad
+        10) Stick esquerdo (laranja) / Stick direito (azul)
+        11) Botoes de acao Y / X / B / A
+     ===================================================================== -->
+  <defs>
+    <style>
+      /* ---- CORES / ESPESSURAS / GLOW (mude aqui o visual de cada peca) ---- */
+
+      /* CORPO: preenchimento (gradiente bodyFill) + borda cinza-azulada. */
+      .body       { fill: url(#bodyFill); stroke:#414a5d; stroke-width:2.2; }
+
+      /* LINHA AZUL DO TOPO: cor=stroke, brilho=filter (glow ja reduzido ~50%). */
+      .shell-top  { fill:none; stroke:#6f9bff; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round;
+        filter: drop-shadow(0 0 2px rgba(150,178,255,.40)) drop-shadow(0 0 7px rgba(106,144,245,.26)) drop-shadow(0 0 15px rgba(70,105,235,.15)); }
+
+      /* STICK ESQUERDO (laranja): anel + miolo escuro. */
+      .ring-orange { fill:#1d1611; stroke:#fda87b; stroke-width:4.5;
+        filter: drop-shadow(0 0 3px rgba(255,180,140,.42)) drop-shadow(0 0 10px rgba(255,130,70,.20)); }
+
+      /* AZUL com anel: stick direito + botoes X/B/A. */
+      .ring-blue   { fill:#161c2d; stroke:#6f9bff; stroke-width:4;
+        filter: drop-shadow(0 0 3px rgba(150,178,255,.38)) drop-shadow(0 0 9px rgba(106,144,245,.20)); }
+
+      /* BUMPERS L1 / R1 (pilulas azuis). */
+      .pill-blue   { fill:#191e29; stroke:#6f9bff; stroke-width:3;
+        filter: drop-shadow(0 0 2px rgba(150,178,255,.38)) drop-shadow(0 0 7px rgba(106,144,245,.20)); }
+
+      /* DIVISORIA cinza entre a carcaca dos ombros e o corpo. */
+      .seam   { fill:none; stroke:#333947; stroke-width:2.2; stroke-linecap:round; }
+
+      /* D-PAD: cruz preenchida (recesso escuro). */
+      .filled { fill:#13161e; stroke:#333a49; stroke-width:2; }
+
+      /* BOTAO Y: disco preenchido cinza (sem anel azul). */
+      .yfill  { fill:#1b212e; stroke:#474d5a; stroke-width:2; }
+
+      /* CONTORNOS finos cinza: quadrados View/Menu + circulo do logo. */
+      .detail { fill:none; stroke:#39414f; stroke-width:2.2; }
+
+      /* TEXTOS: azul (L1/R1/X/B/A), apagado (L2/R2), cinza (Y). */
+      .lbl-blue  { fill:#8aa2ff; font-family:"Segoe UI", system-ui, sans-serif; font-weight:600; text-anchor:middle; }
+      .lbl-faint { fill:#6e7686; font-family:"Segoe UI", system-ui, sans-serif; font-weight:600; text-anchor:middle; }
+      .lbl-y     { fill:#aab2c4; font-family:"Segoe UI", system-ui, sans-serif; font-weight:600; text-anchor:middle; }
+    </style>
+
+    <!-- FUNDO: brilho radial (centro mais claro -> bordas escuras). -->
+    <radialGradient id="bg" cx="50%" cy="42%" r="66%">
+      <stop offset="0" stop-color="#13151d"/>
+      <stop offset="0.6" stop-color="#0e1014"/>
+      <stop offset="1" stop-color="#0a0c10"/>
+    </radialGradient>
+    <!-- PREENCHIMENTO do corpo: cinza claro em cima -> mais escuro embaixo. -->
+    <linearGradient id="bodyFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#20242e"/>
+      <stop offset="1" stop-color="#181c25"/>
+    </linearGradient>
+  </defs>
+
+  <!-- ============================ 2) FUNDO ============================ -->
+  <rect x="0" y="0" width="1577" height="997" fill="url(#bg)"/>
+
+  <!-- ============================ 3) CORPO ============================
+       Silhueta UNICA fechada (borda + preenchimento). Percorre, em ordem:
+       centro-topo -> ombro/L2 ESQUERDO -> lateral/grip ESQ -> barriga ->
+       grip/lateral DIR -> ombro/R2 DIREITO -> volta ao centro. Cada linha
+       abaixo eh UMA curva; identifico pela COORDENADA FINAL dela:
+
+         -> 650 202  : ponte central (topo, parte chata do meio)
+         -> 548 190  : DEGRAU do ombro ESQ (desce suave ate a base do trapezio)
+         -> 501 132  : lado DIREITO do trapezio L2 (sobe ingreme)
+         -> 425 132  : TOPO do trapezio L2 (parte chata de cima)   [topo em y=132]
+         -> 390 190  : lado ESQUERDO do trapezio L2 (desce ate a base) [base em y=190]
+         -> 338 240  : flanco esquerdo do ombro
+         -> 271 400  : lateral superior ESQUERDA
+         -> 236 652  : lateral ESQ ate o ponto MAIS LARGO (x=236)
+         -> 400 836  : GRIP inferior ESQUERDO (fundo arredondado)
+         -> 783 725  : BARRIGA inferior (sobe ao centro)            [fundo do meio em y=725]
+         -> 1166 836 : GRIP inferior DIREITO
+         -> 1330 652 : lateral DIR ate o ponto mais largo (x=1330)
+         -> 1295 400 : lateral superior DIREITA
+         -> 1228 240 : flanco direito do ombro
+         -> 1176 190 : lado DIREITO do trapezio R2 (sobe)
+         -> 1141 132 : (continua) -> TOPO do trapezio R2
+         -> 1065 132 : TOPO do trapezio R2 (parte chata)
+         -> 1018 190 : lado ESQUERDO do trapezio R2 (desce ate a base)
+         -> 916 202  : DEGRAU do ombro DIR
+         -> 783 203  : volta a ponte central (fecha com Z)
+       DICAS: trapezio mais ALTO -> diminua o y dos pontos "132" (ex. 120).
+              trapezio mais LARGO -> afaste os x dos cantos do topo (425 e 501).
+              ATENCAO: replique a mesma mudanca na LINHA AZUL DO TOPO abaixo. -->
+  <path class="body" d="
+    M 783 203
+    C 735 203, 695 203, 650 202
+    C 615 201, 578 196, 548 190
+    C 532 168, 514 146, 501 132
+    C 488 128, 438 128, 425 132
+    C 412 146, 402 168, 390 190
+    C 372 212, 356 228, 338 240
+    C 312 264, 282 340, 271 400
+    C 263 490, 240 575, 236 652
+    C 233 732, 290 828, 400 836
+    C 520 812, 650 742, 783 725
+    C 916 742, 1046 812, 1166 836
+    C 1276 828, 1333 732, 1330 652
+    C 1326 575, 1303 490, 1295 400
+    C 1284 340, 1254 264, 1228 240
+    C 1210 228, 1194 212, 1176 190
+    C 1164 168, 1154 146, 1141 132
+    C 1128 128, 1078 128, 1065 132
+    C 1052 146, 1034 168, 1018 190
+    C 988 196, 951 201, 916 202
+    C 871 203, 831 203, 783 203
+    Z"/>
+
+  <!-- ===================== 4) LINHA AZUL DO TOPO =====================
+       Mesma curva da PARTE DE CIMA do corpo, mas so o traço azul/brilho.
+       Vai da base do flanco ESQ (338 240), sobe o trapezio L2, atravessa
+       a ponte central, sobe/desce o trapezio R2 e termina no flanco DIR
+       (1228 240). Se editar o topo do corpo, edite os mesmos pontos aqui. -->
+  <path class="shell-top" d="
+    M 338 240
+    C 356 228, 372 212, 390 190
+    C 402 168, 412 146, 425 132
+    C 438 128, 488 128, 501 132
+    C 514 146, 532 168, 548 190
+    C 578 196, 615 201, 650 202
+    C 695 203, 735 203, 783 203
+    C 831 203, 871 203, 916 202
+    C 951 201, 988 196, 1018 190
+    C 1034 168, 1052 146, 1065 132
+    C 1078 128, 1128 128, 1141 132
+    C 1154 146, 1164 168, 1176 190
+    C 1194 212, 1210 228, 1228 240"/>
+
+  <!-- ===================== 5) DIVISORIA (seam) =======================
+       Linha cinza que separa a faixa dos ombros (L1/R1/L2/R2) do corpo.
+       Vai da esquerda (310 356), faz "corcova" sob cada ombro (y~276) e
+       afunda no centro (785 316), simetrica. Mais reta -> aproxime os y.
+       Mais pra cima/baixo -> mude os y todos juntos. -->
+  <path class="seam" d="
+    M 310 356
+    C 365 298, 425 278, 470 276
+    C 530 278, 600 300, 680 311
+    C 720 316, 760 316, 785 316
+    C 810 316, 850 316, 890 311
+    C 970 300, 1040 278, 1100 276
+    C 1145 278, 1205 298, 1260 356"/>
+
+  <!-- ===================== 6) ROTULOS L2 / R2 ========================
+       So o texto (o "desenho" do gatilho eh o topo do ombro acima).
+       x=centro, y=linha de base do texto. -->
+  <text class="lbl-faint" x="461"  y="168" font-size="21">L2</text>
+  <text class="lbl-faint" x="1105" y="168" font-size="21">R2</text>
+
+  <!-- ===================== 7) BUMPERS L1 / R1 ========================
+       Pilulas arredondadas. x,y = canto sup-esq; width/height = tamanho;
+       rx = arredondamento. (centro L1 ~ x448,y232 / R1 ~ x1118,y232) -->
+  <rect class="pill-blue" x="373"  y="208" width="150" height="48" rx="24"/>
+  <rect class="pill-blue" x="1043" y="208" width="150" height="48" rx="24"/>
+  <text class="lbl-blue" x="448"  y="242" font-size="28">L1</text>
+  <text class="lbl-blue" x="1118" y="242" font-size="28">R1</text>
+
+  <!-- ===================== 8) CENTRO (View / Menu / logo) ============
+       Dois quadradinhos (View e Menu) + circulo do logo no meio.
+       quadrados: x,y = canto; circulo: cx,cy,r. -->
+  <rect class="detail" x="695" y="376" width="30" height="40" rx="6"/>   <!-- View (esq) -->
+  <rect class="detail" x="836" y="376" width="30" height="40" rx="6"/>   <!-- Menu (dir) -->
+  <circle class="detail" cx="783" cy="468" r="20"/>                      <!-- logo central -->
+
+  <!-- ===================== 9) D-PAD ===================================
+       Cruz preenchida. "M 596 500" = canto inicial; os h/v desenham a
+       cruz. Centro aprox. x=648 y=558. Para mover, mude o "596 500" e
+       reescale os h/v proporcionalmente. -->
+  <path class="filled" d="M 596 500 h44 v36 h36 v44 h-36 v36 h-44 v-36 h-36 v-44 h36 z"/>
+
+  <!-- ===================== 10) STICKS ================================
+       Circulos. cx,cy = centro; r = raio. -->
+  <circle class="ring-orange" cx="452" cy="451" r="85"/>   <!-- stick ESQUERDO (laranja) -->
+  <circle class="ring-blue"   cx="935" cy="651" r="82"/>   <!-- stick DIREITO (azul) -->
+
+  <!-- ===================== 11) BOTOES Y / X / B / A ==================
+       Diamante: Y em cima, X esquerda, B direita, A embaixo.
+       Y eh preenchido (.yfill); X/B/A sao aneis (.ring-blue).
+       circulo: cx,cy,r | texto: x,y(base),font-size. -->
+  <circle class="yfill"     cx="1088" cy="398" r="44"/>   <!-- Y (topo) -->
+  <circle class="ring-blue" cx="1006" cy="480" r="44"/>   <!-- X (esquerda) -->
+  <circle class="ring-blue" cx="1165" cy="481" r="44"/>   <!-- B (direita) -->
+  <circle class="ring-blue" cx="1092" cy="563" r="44"/>   <!-- A (embaixo) -->
+  <text class="lbl-y"    x="1088" y="401" font-size="32">Y</text>
+  <text class="lbl-blue" x="1006" y="492" font-size="32">X</text>
+  <text class="lbl-blue" x="1165" y="493" font-size="32">B</text>
+  <text class="lbl-blue" x="1092" y="575" font-size="32">A</text>
+</svg>

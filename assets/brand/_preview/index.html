@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Glyph — folha de marca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --blue:#7C9CFF; --coral:#FF9E7D; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:Inter,sans-serif; }
+  .panel { padding:48px; }
+  .dark  { background:#101218; color:#ECEEF3; }
+  .light { background:#FBFBFD; color:#15171C; }
+  h2 { font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; opacity:.5; margin:0 0 24px; }
+  .row { display:flex; align-items:flex-end; gap:40px; margin-bottom:40px; }
+  .cell { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .cap { font-size:11px; opacity:.45; }
+  .sym { display:block; }
+  /* lockup */
+  .lockup { display:flex; align-items:center; gap:16px; }
+  .wordmark { font-weight:600; letter-spacing:-0.02em; font-size:44px; line-height:1; }
+  .swatches { display:flex; gap:16px; margin-top:8px; }
+  .sw { width:120px; height:64px; border-radius:10px; display:flex; align-items:flex-end; padding:8px; font-size:11px; }
+</style>
+</head>
+<body>
+
+<!-- símbolo duotone reutilizável -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="glyph" viewBox="0 0 32 32">
+    <path d="M 26.57 12.97 A 11 11 0 1 0 5.54 19.40" stroke="var(--blue)" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+    <path d="M 7.33 22.77 A 11 11 0 0 0 26.34 19.76 L 18.6 19.76" stroke="var(--coral)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </symbol>
+  <symbol id="glyph-mono" viewBox="0 0 32 32">
+    <path d="M 26.57 12.97 A 11 11 0 1 0 5.54 19.40" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+    <path d="M 7.33 22.77 A 11 11 0 0 0 26.34 19.76 L 18.6 19.76" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </symbol>
+</svg>
+
+<div class="panel dark">
+  <h2>Símbolo — duotone (escala)</h2>
+  <div class="row">
+    <div class="cell"><svg class="sym" width="96" height="96"><use href="#glyph"/></svg><span class="cap">96</span></div>
+    <div class="cell"><svg class="sym" width="48" height="48"><use href="#glyph"/></svg><span class="cap">48</span></div>
+    <div class="cell"><svg class="sym" width="32" height="32"><use href="#glyph"/></svg><span class="cap">32</span></div>
+    <div class="cell"><svg class="sym" width="24" height="24"><use href="#glyph"/></svg><span class="cap">24</span></div>
+  </div>
+
+  <h2>Monotone — teste de bandeja</h2>
+  <div class="row" style="color:var(--blue)">
+    <div class="cell"><svg class="sym" width="24" height="24"><use href="#glyph-mono"/></svg><span class="cap" style="color:#ECEEF3">24</span></div>
+    <div class="cell"><svg class="sym" width="16" height="16"><use href="#glyph-mono"/></svg><span class="cap" style="color:#ECEEF3">16 (tray)</span></div>
+    <div class="cell" style="color:#ECEEF3"><svg class="sym" width="16" height="16"><use href="#glyph-mono"/></svg><span class="cap">16 branco</span></div>
+  </div>
+
+  <h2>Lockup horizontal (arquivo standalone exato)</h2>
+  <svg width="232" height="56" viewBox="0 0 232 56" style="display:block">
+    <g transform="translate(0,6) scale(1.375)">
+      <path d="M 26.57 12.97 A 11 11 0 1 0 5.54 19.40" stroke="#7C9CFF" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+      <path d="M 7.33 22.77 A 11 11 0 0 0 26.34 19.76 L 18.6 19.76" stroke="#FF9E7D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <text x="60" y="40" font-family="Inter, sans-serif" font-weight="600" font-size="44" letter-spacing="-0.88" fill="#ECEEF3">Glyph</text>
+  </svg>
+
+  <div class="swatches">
+    <div class="sw" style="background:var(--blue);color:#0C0E12">#7C9CFF</div>
+    <div class="sw" style="background:var(--coral);color:#1A0E08">#FF9E7D</div>
+    <div class="sw" style="background:#181B23;color:#ECEEF3;border:1px solid #2C313D">surface/2</div>
+  </div>
+</div>
+
+<div class="panel light">
+  <h2>Tema claro</h2>
+  <div class="lockup">
+    <svg class="sym" width="44" height="44"><use href="#glyph"/></svg>
+    <span class="wordmark">Glyph</span>
+  </div>
+  <div class="row" style="margin-top:32px;color:#3F5FD6">
+    <div class="cell"><svg class="sym" width="48" height="48"><use href="#glyph-mono"/></svg><span class="cap" style="color:#15171C">mono 48</span></div>
+    <div class="cell"><svg class="sym" width="16" height="16"><use href="#glyph-mono"/></svg><span class="cap" style="color:#15171C">mono 16</span></div>
+  </div>
+</div>
+
+</body>
+</html>

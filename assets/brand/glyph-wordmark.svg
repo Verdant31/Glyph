@@ -1,0 +1,7 @@
+<svg width="180" height="56" viewBox="0 0 180 56" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Glyph">
+  <!-- Wordmark. currentColor -> use text/primary do tema (claro: #15171C, escuro: #ECEEF3).
+       NOTA: para masters finais, converta o texto em contornos (outline) no editor vetorial
+       para não depender da fonte Inter estar instalada. -->
+  <text x="0" y="40" font-family="Inter, 'Segoe UI', sans-serif" font-weight="600"
+        font-size="44" letter-spacing="-0.88" fill="currentColor">Glyph</text>
+</svg>

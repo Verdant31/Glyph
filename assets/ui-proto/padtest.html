@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Glyph — teste do controle</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="editor.css?v=3">
+<style>
+  body { display:grid; place-items:center; background:#05060a; margin:0; }
+  .stage { width:560px; height:440px; background:var(--surface-1); border:1px solid var(--border-subtle);
+    border-radius:16px; display:grid; place-items:center;
+    background-image: radial-gradient(circle at 1px 1px, var(--border-subtle) 1px, transparent 0); background-size:22px 22px; }
+  .stage svg { width:480px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <svg viewBox="0 0 380 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- corpo com ombros largos e suaves -->
+    <path class="pad-body" d="M58 78 C56 60 72 54 98 54 C122 54 140 60 150 72 C164 80 176 82 190 82 C204 82 216 80 230 72 C240 60 258 54 282 54 C308 54 324 60 322 78 C328 100 332 126 330 152 C328 178 314 206 290 214 C270 220 252 210 238 199 C222 190 206 188 190 188 C174 188 158 190 142 199 C128 210 110 220 90 214 C66 206 52 178 50 152 C48 126 52 100 58 78 Z"/>
+
+    <!-- gatilhos L2/R2: arco fino acima -->
+    <path class="trigger mapped" d="M74 57 C90 43 120 43 144 55"/>
+    <path class="trigger mapped" d="M236 55 C260 43 290 43 306 57"/>
+    <!-- bumpers L1/R1: arco grosso encaixado no ombro -->
+    <path class="bumper mapped" d="M68 67 C86 53 122 53 150 67"/>
+    <path class="bumper mapped" d="M230 67 C258 53 294 53 312 67"/>
+    <!-- rótulos -->
+    <text class="ctrl-tag mapped-glyph" x="106" y="77" text-anchor="middle">L1</text>
+    <text class="ctrl-tag mapped-glyph" x="274" y="77" text-anchor="middle">R1</text>
+
+    <!-- centro -->
+    <rect class="pad-detail" x="166" y="98" width="12" height="16" rx="2"/>
+    <rect class="pad-detail" x="202" y="98" width="12" height="16" rx="2"/>
+    <circle class="pad-detail" cx="190" cy="134" r="9"/>
+
+    <!-- stick esquerdo (selecionado) -->
+    <circle class="ctrl selected" cx="104" cy="116" r="22"/>
+    <!-- d-pad -->
+    <path class="ctrl" d="M126 156 h12 v-12 h12 v12 h12 v12 h-12 v12 h-12 v-12 h-12 z" transform="translate(6,-10)"/>
+    <!-- stick direito -->
+    <circle class="ctrl mapped" cx="228" cy="170" r="22"/>
+    <!-- face buttons -->
+    <circle class="ctrl mapped" cx="292" cy="120" r="13"/>
+    <circle class="ctrl" cx="270" cy="96" r="13"/>
+    <circle class="ctrl mapped" cx="270" cy="144" r="13"/>
+    <circle class="ctrl mapped" cx="248" cy="120" r="13"/>
+    <text class="ctrl-glyph mapped-glyph" x="292" y="125" text-anchor="middle" font-size="13">B</text>
+    <text class="ctrl-glyph" x="270" y="101" text-anchor="middle" font-size="13">Y</text>
+    <text class="ctrl-glyph mapped-glyph" x="270" y="149" text-anchor="middle" font-size="13">A</text>
+    <text class="ctrl-glyph mapped-glyph" x="248" y="125" text-anchor="middle" font-size="13">X</text>
+  </svg>
+</div>
+</body>
+</html>

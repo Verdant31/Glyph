@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Glyph — Boas-vindas</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="screens.css?v=3">
+</head>
+<body class="onb">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="glyph" viewBox="0 0 32 32">
+    <path d="M 26.57 12.97 A 11 11 0 1 0 5.54 19.40" stroke="#7C9CFF" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+    <path d="M 7.33 22.77 A 11 11 0 0 0 26.34 19.76 L 18.6 19.76" stroke="#FF9E7D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </symbol>
+</svg>
+
+<div class="onb-window">
+  <div class="onb-left">
+    <div class="onb-brand"><svg width="26" height="26"><use href="#glyph"/></svg><span class="wm">Glyph</span></div>
+
+    <div class="onb-step">Passo 2 de 3</div>
+    <h1 class="onb-h">Achamos seu controle</h1>
+    <p class="onb-p">Pode deixar conectado. O Glyph cuida do resto — você só escolhe o que cada botão faz, jogo a jogo.</p>
+
+    <div class="detect">
+      <div class="d-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+      <div>
+        <div class="d-name">DualShock 4</div>
+        <div class="d-sub">Conectado via Bluetooth</div>
+      </div>
+      <span class="badge ok"><span class="dot"></span> Pronto</span>
+    </div>
+
+    <div class="dots"><i></i><i class="on"></i><i></i></div>
+    <div class="onb-actions">
+      <button class="btn btn-primary">Continuar</button>
+      <a href="#" class="onb-skip">Conectar outro controle</a>
+    </div>
+  </div>
+
+  <div class="onb-right">
+    <svg class="pad pad-neutral" viewBox="0 0 380 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path class="pad-body" d="M58 78 C56 60 72 54 98 54 C122 54 140 60 150 72 C164 80 176 82 190 82 C204 82 216 80 230 72 C240 60 258 54 282 54 C308 54 324 60 322 78 C328 100 332 126 330 152 C328 178 314 206 290 214 C270 220 252 210 238 199 C222 190 206 188 190 188 C174 188 158 190 142 199 C128 210 110 220 90 214 C66 206 52 178 50 152 C48 126 52 100 58 78 Z"/>
+      <path class="trigger" d="M74 57 C90 43 120 43 144 55"/>
+      <path class="trigger" d="M236 55 C260 43 290 43 306 57"/>
+      <path class="bumper" d="M68 67 C86 53 122 53 150 67"/>
+      <path class="bumper" d="M230 67 C258 53 294 53 312 67"/>
+      <rect class="det" x="166" y="98" width="12" height="16" rx="2"/>
+      <rect class="det" x="202" y="98" width="12" height="16" rx="2"/>
+      <circle class="det" cx="190" cy="134" r="9"/>
+      <circle class="knob" cx="104" cy="116" r="22"/>
+      <path class="btn-d" d="M126 156 h12 v-12 h12 v12 h12 v12 h-12 v12 h-12 v-12 h-12 z" transform="translate(6,-10)"/>
+      <circle class="knob" cx="228" cy="170" r="22"/>
+      <circle class="btn-d" cx="292" cy="120" r="13"/>
+      <circle class="btn-d" cx="270" cy="96" r="13"/>
+      <circle class="btn-d" cx="270" cy="144" r="13"/>
+      <circle class="btn-d" cx="248" cy="120" r="13"/>
+    </svg>
+  </div>
+</div>
+
+</body>
+</html>

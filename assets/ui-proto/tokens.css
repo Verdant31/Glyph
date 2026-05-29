@@ -1,0 +1,78 @@
+/* Glyph — design tokens. Fonte única da verdade do protótipo.
+   Derivado de docs/VISUAL_IDENTITY.md. Mapeia 1:1 para recursos WPF/WinUI depois. */
+
+:root {
+  /* acentos (iguais nos dois temas) */
+  --accent-blue: #7C9CFF;
+  --accent-blue-hover: #93AEFF;
+  --accent-blue-pressed: #6585F0;
+  --accent-coral: #FF9E7D;
+  --accent-coral-hover: #FFB199;
+  --accent-coral-pressed: #F08861;
+
+  /* tipografia */
+  --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+
+  /* espaçamento (base 4) */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+
+  /* raio */
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-full: 999px;
+}
+
+/* tema escuro (primário) */
+:root, [data-theme="dark"] {
+  --surface-canvas: #0C0E12;
+  --surface-1: #101218;
+  --surface-2: #181B23;
+  --surface-3: #20242E;
+  --border-subtle: #232733;
+  --border-default: #2C313D;
+
+  --text-primary: #ECEEF3;
+  --text-secondary: #98A0B0;
+  --text-tertiary: #6E7686;
+  --text-disabled: #4A505C;
+
+  --accent-blue-subtle: #1B2236;
+  --on-blue: #0C0E12;
+  --accent-coral-subtle: #2A1E1A;
+  --on-coral: #1A0E08;
+
+  --success: #5BD6A0;
+  --warning: #F5B84B;
+  --danger: #F0726E;
+
+  --shadow-overlay: 0 8px 24px rgba(0,0,0,.45);
+}
+
+/* tema claro (espelho) */
+[data-theme="light"] {
+  --surface-canvas: #FBFBFD;
+  --surface-1: #FFFFFF;
+  --surface-2: #F4F5F8;
+  --surface-3: #ECEEF2;
+  --border-subtle: #E6E8EE;
+  --border-default: #D6DAE2;
+
+  --text-primary: #15171C;
+  --text-secondary: #565C68;
+  --text-tertiary: #8A909C;
+  --text-disabled: #AEB4BF;
+
+  --accent-blue: #3F5FD6;
+  --accent-blue-hover: #5B79F0;
+  --accent-blue-subtle: #EAEEFF;
+  --on-blue: #FFFFFF;
+  --accent-coral: #E06A40;
+  --accent-coral-subtle: #FCEAE2;
+  --on-coral: #FFFFFF;
+
+  --success: #1FA971;
+  --warning: #C98A12;
+  --danger: #D14843;
+
+  --shadow-overlay: 0 8px 24px rgba(20,23,28,.12);
+}
