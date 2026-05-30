@@ -36,4 +36,5 @@ public enum GamepadButtons
     DpadDown = 1 << 11,
     DpadLeft = 1 << 12,
     DpadRight = 1 << 13,
+    Guide = 1 << 14,
 }
