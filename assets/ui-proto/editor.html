@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="app.css?v=3">
-<link rel="stylesheet" href="editor.css?v=4">
+<link rel="stylesheet" href="editor.css?v=7">
 </head>
 <body>
 
@@ -61,48 +61,7 @@
             <span class="ch-title">Toque num controle para mapear</span>
           </div>
           <div class="canvas-body">
-            <!-- Controle desenhado do zero. Silhueta (pad-body) traçada a partir da imagem
-                 de referência: topo largo e achatado, ombros marcados, cintura estreita e
-                 dois grips abaulados. Simétrico no eixo x=200. Layout Xbox: LS alto-esquerda,
-                 D-pad baixo-esquerda; ABXY alto-direita, RS baixo-central.
-                 Azul = mapeado, coral = selecionado. -->
-            <svg viewBox="30 22 340 224" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <!-- corpo (contorno): topo achatado -> ombro -> cintura -> grip -> barriga -->
-              <path class="pad-body" d="M200 56 C182 54 168 51 150 50 C130 49 116 51 98 52 C76 54 58 70 50 92 C45 112 54 132 70 148 C80 164 52 180 56 196 C58 214 68 228 88 232 C106 235 118 223 130 216 C150 209 174 198 200 198 C226 198 250 209 270 216 C282 223 294 235 312 232 C332 228 342 214 344 196 C348 180 320 164 330 148 C346 132 355 112 350 92 C342 70 324 54 302 52 C284 51 270 49 250 50 C232 51 218 54 200 56 Z"/>
-
-              <!-- gatilhos (L2/R2, atrás do ombro) -->
-              <path class="trigger" d="M70 58 C98 42 124 41 150 46"/>            <!-- L2 livre -->
-              <path class="trigger mapped" d="M250 46 C276 41 302 42 330 58"/>    <!-- R2 mapeado -->
-              <!-- bumpers (L1/R1, no ombro) -->
-              <path class="bumper" d="M62 72 C94 52 126 50 156 52"/>            <!-- L1 livre -->
-              <path class="bumper mapped" d="M244 52 C274 50 306 52 338 72"/>    <!-- R1 mapeado -->
-              <text class="ctrl-tag" x="106" y="70" text-anchor="middle">L1</text>
-              <text class="ctrl-tag mapped-glyph" x="294" y="70" text-anchor="middle">R1</text>
-
-              <!-- centro: view / menu + logo -->
-              <rect class="pad-detail" x="174" y="88" width="11" height="15" rx="2.5"/>
-              <rect class="pad-detail" x="215" y="88" width="11" height="15" rx="2.5"/>
-              <circle class="pad-detail" cx="200" cy="130" r="8"/>
-
-              <!-- stick esquerdo (SELECIONADO -> WASD) -->
-              <circle class="ctrl selected" cx="120" cy="114" r="24"/>
-
-              <!-- botões de ação (layout Xbox), canto superior direito -->
-              <circle class="ctrl" cx="280" cy="92" r="14"/>            <!-- Y livre -->
-              <circle class="ctrl mapped" cx="258" cy="114" r="14"/>    <!-- X mapeado -->
-              <circle class="ctrl" cx="302" cy="114" r="14"/>           <!-- B livre -->
-              <circle class="ctrl mapped" cx="280" cy="136" r="14"/>    <!-- A mapeado -->
-              <text class="ctrl-glyph" x="280" y="97" text-anchor="middle" font-size="14">Y</text>
-              <text class="ctrl-glyph mapped-glyph" x="258" y="119" text-anchor="middle" font-size="14">X</text>
-              <text class="ctrl-glyph" x="302" y="119" text-anchor="middle" font-size="14">B</text>
-              <text class="ctrl-glyph mapped-glyph" x="280" y="141" text-anchor="middle" font-size="14">A</text>
-
-              <!-- d-pad (livre), canto inferior esquerdo -->
-              <path class="ctrl" d="M114 150 h12 v14 h14 v12 h-14 v14 h-12 v-14 h-14 v-12 h14 z"/>
-
-              <!-- stick direito (mapeado -> mouse), inferior central-direita -->
-              <circle class="ctrl mapped" cx="244" cy="176" r="22"/>
-            </svg>
+            <div class="pad-mount" id="padMount" role="img" aria-label="Mapa do controle"></div>
           </div>
           <div class="canvas-foot">
             <div class="legend">
@@ -165,5 +124,44 @@
   </div>
 </div>
 
+<script>
+(async function(){
+  const mount = document.getElementById('padMount');
+  let svg;
+  try { mount.innerHTML = await (await fetch('pad-hero.svg?v=3')).text(); svg = mount.querySelector('svg'); }
+  catch(e){ mount.textContent='(controle indisponivel)'; return; }
+  svg.classList.add('pad-svg'); svg.removeAttribute('width'); svg.removeAttribute('height');
+
+  const MAP = [
+    ['M401 526','ls','c-sel c-mapped'], ['M884 723','rs','c-mapped'],
+    ['M545 490','dpad',''], ['M1037 432','y',''],
+    ['M955 514','x','c-mapped'], ['M1114 515','b','c-mapped'], ['M1041 597','a','c-mapped'],
+    ['M448 215H346','l1','c-mapped'], ['M1118 215H1016','r1','c-mapped'],
+    ['M347 215L360','l2','c-mapped'], ['M1017 215L1030','r2','c-mapped']
+  ];
+  svg.querySelectorAll('path').forEach(function(p){
+    const d = p.getAttribute('d')||''; const f=(p.getAttribute('fill')||'').toUpperCase();
+    if(f==='#8AA2FF'||f==='#AAB2C4'){ p.classList.add('pad-label'); return; }
+    for(const m of MAP){ if(d.indexOf(m[0])===0){ p.classList.add('pad-ctrl'); if(m[1])p.setAttribute('data-ctrl',m[1]); if(m[2])m[2].split(' ').forEach(function(c){p.classList.add(c);}); break; } }
+  });
+
+  const META = {
+    ls:{t:'Stick esquerdo',s:'Analogico - 2 eixos - clique L3'}, rs:{t:'Stick direito',s:'Analogico - 2 eixos - clique R3'},
+    dpad:{t:'Direcional (D-pad)',s:'4 direcoes digitais'}, y:{t:'Botao Y',s:'Botao de acao - livre'},
+    x:{t:'Botao X',s:'Botao de acao'}, b:{t:'Botao B',s:'Botao de acao'}, a:{t:'Botao A',s:'Botao de acao'},
+    l1:{t:'L1 - bumper esquerdo',s:'Botao de ombro'}, r1:{t:'R1 - bumper direito',s:'Botao de ombro'},
+    l2:{t:'L2 - gatilho esquerdo',s:'Gatilho analogico'}, r2:{t:'R2 - gatilho direito',s:'Gatilho analogico'}
+  };
+  const title=document.querySelector('.insp-title'), sub=document.querySelector('.insp-sub');
+  function select(ctrl){
+    svg.querySelectorAll('.pad-ctrl.c-sel').forEach(function(e){e.classList.remove('c-sel');});
+    svg.querySelectorAll('[data-ctrl="'+ctrl+'"]').forEach(function(e){e.classList.add('c-sel');});
+    const m=META[ctrl]; if(m){ if(title)title.textContent=m.t; if(sub)sub.textContent=m.s; }
+  }
+  svg.querySelectorAll('.pad-ctrl').forEach(function(p){
+    p.addEventListener('click', function(){ select(p.getAttribute('data-ctrl')); });
+  });
+})();
+</script>
 </body>
 </html>

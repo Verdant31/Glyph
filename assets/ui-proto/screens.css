@@ -8,7 +8,6 @@ body.onb { display: grid; place-items: center; }
 .onb-left { padding: 56px 48px; display: flex; flex-direction: column; }
 .onb-right { background: linear-gradient(160deg, var(--accent-blue-subtle), var(--surface-1));
   display: grid; place-items: center; border-left: 1px solid var(--border-subtle); position: relative; }
-.onb-right svg.pad { width: 78%; }
 .onb-brand { display: flex; align-items: center; gap: 10px; margin-bottom: auto; }
 .onb-brand .wm { font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
 .onb-step { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-blue); }
@@ -28,13 +27,6 @@ body.onb { display: grid; place-items: center; }
 .onb-actions { display: flex; align-items: center; gap: 18px; margin-top: auto; }
 .onb-skip { color: var(--text-tertiary); text-decoration: none; font-weight: 500; font-size: 14px; }
 .onb-skip:hover { color: var(--text-secondary); }
-/* controle neutro do onboarding (sem mapeamento) */
-.pad-neutral .pad-body { fill: var(--surface-2); stroke: var(--border-default); stroke-width: 2.5; }
-.pad-neutral .knob { fill: var(--surface-3); stroke: var(--accent-blue); stroke-width: 2; }
-.pad-neutral .btn-d { fill: var(--surface-3); stroke: var(--border-default); stroke-width: 2; }
-.pad-neutral .det { fill: none; stroke: var(--border-default); stroke-width: 2; }
-.pad-neutral .bumper { fill: none; stroke: var(--border-default); stroke-width: 9; stroke-linecap: round; }
-.pad-neutral .trigger { fill: none; stroke: var(--border-default); stroke-width: 5; stroke-linecap: round; opacity: .85; }
 
 /* ============ JOGOS ============ */
 .games-head-row { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 10px; }

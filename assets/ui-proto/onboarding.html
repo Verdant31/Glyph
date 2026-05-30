@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="app.css?v=3">
-<link rel="stylesheet" href="screens.css?v=3">
+<link rel="stylesheet" href="screens.css?v=4">
 </head>
 <body class="onb">
 
@@ -43,25 +43,17 @@
   </div>
 
   <div class="onb-right">
-    <svg class="pad pad-neutral" viewBox="0 0 380 250" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path class="pad-body" d="M58 78 C56 60 72 54 98 54 C122 54 140 60 150 72 C164 80 176 82 190 82 C204 82 216 80 230 72 C240 60 258 54 282 54 C308 54 324 60 322 78 C328 100 332 126 330 152 C328 178 314 206 290 214 C270 220 252 210 238 199 C222 190 206 188 190 188 C174 188 158 190 142 199 C128 210 110 220 90 214 C66 206 52 178 50 152 C48 126 52 100 58 78 Z"/>
-      <path class="trigger" d="M74 57 C90 43 120 43 144 55"/>
-      <path class="trigger" d="M236 55 C260 43 290 43 306 57"/>
-      <path class="bumper" d="M68 67 C86 53 122 53 150 67"/>
-      <path class="bumper" d="M230 67 C258 53 294 53 312 67"/>
-      <rect class="det" x="166" y="98" width="12" height="16" rx="2"/>
-      <rect class="det" x="202" y="98" width="12" height="16" rx="2"/>
-      <circle class="det" cx="190" cy="134" r="9"/>
-      <circle class="knob" cx="104" cy="116" r="22"/>
-      <path class="btn-d" d="M126 156 h12 v-12 h12 v12 h12 v12 h-12 v12 h-12 v-12 h-12 z" transform="translate(6,-10)"/>
-      <circle class="knob" cx="228" cy="170" r="22"/>
-      <circle class="btn-d" cx="292" cy="120" r="13"/>
-      <circle class="btn-d" cx="270" cy="96" r="13"/>
-      <circle class="btn-d" cx="270" cy="144" r="13"/>
-      <circle class="btn-d" cx="248" cy="120" r="13"/>
-    </svg>
+    <div id="onbPad" role="img" aria-label="Controle detectado" style="width:340px;max-width:88%"></div>
   </div>
 </div>
 
+<script>
+(async function(){
+  const m=document.getElementById('onbPad');
+  try{ m.innerHTML=await (await fetch('pad-hero.svg?v=3')).text();
+    const s=m.querySelector('svg'); s.removeAttribute('width'); s.removeAttribute('height');
+    s.style.cssText='width:100%;height:auto;display:block'; }catch(e){}
+})();
+</script>
 </body>
 </html>

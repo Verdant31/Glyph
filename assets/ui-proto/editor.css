@@ -27,27 +27,6 @@
   background-image: radial-gradient(circle at 1px 1px, var(--border-subtle) 1px, transparent 0); background-size: 22px 22px; }
 .canvas-body svg { width: 100%; max-width: 460px; height: auto; }
 
-/* controle: corpo + hotspots */
-.pad-body { fill: var(--surface-3); stroke: var(--border-default); stroke-width: 2.5; }
-.pad-detail { fill: none; stroke: var(--border-default); stroke-width: 2; }
-.ctrl { fill: var(--surface-2); stroke: var(--border-default); stroke-width: 2; cursor: pointer; }
-.ctrl:hover { stroke: var(--text-tertiary); }
-.ctrl-glyph { fill: var(--text-tertiary); font-family: var(--font-ui); font-weight: 600; pointer-events: none; }
-.ctrl-tag { fill: var(--text-tertiary); font-family: var(--font-mono); font-size: 11px; pointer-events: none; }
-
-.ctrl.mapped { fill: var(--accent-blue-subtle); stroke: var(--accent-blue); }
-.mapped-glyph { fill: var(--accent-blue); }
-.ctrl.selected { fill: var(--accent-coral-subtle); stroke: var(--accent-coral); stroke-width: 2.5;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-coral) 55%, transparent)); }
-.selected-glyph { fill: var(--accent-coral); }
-
-/* bumpers/gatilhos como arcos curvos que seguem o ombro do controle */
-.bumper { fill: none; stroke: var(--border-default); stroke-width: 9; stroke-linecap: round; cursor: pointer; }
-.bumper.mapped { stroke: var(--accent-blue); }
-.bumper.selected { stroke: var(--accent-coral); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-coral) 55%, transparent)); }
-.trigger { fill: none; stroke: var(--border-default); stroke-width: 5; stroke-linecap: round; opacity: .85; }
-.trigger.mapped { stroke: var(--accent-blue); }
-
 /* inspector */
 .inspector { background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--r-lg);
   padding: var(--sp-5); overflow-y: auto; }
@@ -94,3 +73,15 @@
   font-size: 13px; font-weight: 600; color: var(--accent-blue); text-decoration: none; }
 .calib-link:hover { color: var(--accent-blue-hover); }
 .calib-link svg { width: 15px; height: 15px; }
+
+/* ---- mapa do controle: SVG inline interativo (cores por classe, nao cravadas) ---- */
+.pad-mount { width: 300px; max-width: 100%; }
+.pad-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.pad-svg .pad-label { pointer-events: none; }
+.pad-svg .pad-ctrl { cursor: pointer; stroke: var(--border-default); transition: stroke .12s ease, filter .12s ease; }
+.pad-svg .pad-ctrl:hover { stroke: var(--accent-blue-hover); }
+.pad-svg .pad-ctrl.c-mapped { stroke: var(--accent-blue); }
+.pad-svg .pad-ctrl.c-mapped:hover { stroke: var(--accent-blue-hover); }
+.pad-svg .pad-ctrl.c-sel,
+.pad-svg .pad-ctrl.c-sel:hover { stroke: var(--accent-coral);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent-coral) 55%, transparent)); }
