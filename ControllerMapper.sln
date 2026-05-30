@@ -1,9 +1,19 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ControllerMapper.Poc", "poc\ControllerMapper.Poc\ControllerMapper.Poc.csproj", "{B7A4C3E2-1F6D-4A8B-9C2E-3D5F7A9B1C4E}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{48244762-1AA6-42BE-ADB0-68B42E80F077}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ControllerMapper.Core", "src\ControllerMapper.Core\ControllerMapper.Core.csproj", "{37FFCDE9-6815-460E-A0F3-46C4ECAB9F35}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ControllerMapper.Drivers", "src\ControllerMapper.Drivers\ControllerMapper.Drivers.csproj", "{07EB07BA-620D-4DD2-B384-1EBD277BBDD7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ControllerMapper.App", "src\ControllerMapper.App\ControllerMapper.App.csproj", "{238402A7-D408-42EA-A9BE-FB860B2C95AC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ControllerMapper.Tests", "src\ControllerMapper.Tests\ControllerMapper.Tests.csproj", "{AC7D2EB0-0F36-467B-BCCE-343EA20C874C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,11 +25,33 @@ Global
 		{B7A4C3E2-1F6D-4A8B-9C2E-3D5F7A9B1C4E}.Debug|x64.Build.0 = Debug|x64
 		{B7A4C3E2-1F6D-4A8B-9C2E-3D5F7A9B1C4E}.Release|x64.ActiveCfg = Release|x64
 		{B7A4C3E2-1F6D-4A8B-9C2E-3D5F7A9B1C4E}.Release|x64.Build.0 = Release|x64
+		{37FFCDE9-6815-460E-A0F3-46C4ECAB9F35}.Debug|x64.ActiveCfg = Debug|x64
+		{37FFCDE9-6815-460E-A0F3-46C4ECAB9F35}.Debug|x64.Build.0 = Debug|x64
+		{37FFCDE9-6815-460E-A0F3-46C4ECAB9F35}.Release|x64.ActiveCfg = Release|x64
+		{37FFCDE9-6815-460E-A0F3-46C4ECAB9F35}.Release|x64.Build.0 = Release|x64
+		{07EB07BA-620D-4DD2-B384-1EBD277BBDD7}.Debug|x64.ActiveCfg = Debug|x64
+		{07EB07BA-620D-4DD2-B384-1EBD277BBDD7}.Debug|x64.Build.0 = Debug|x64
+		{07EB07BA-620D-4DD2-B384-1EBD277BBDD7}.Release|x64.ActiveCfg = Release|x64
+		{07EB07BA-620D-4DD2-B384-1EBD277BBDD7}.Release|x64.Build.0 = Release|x64
+		{238402A7-D408-42EA-A9BE-FB860B2C95AC}.Debug|x64.ActiveCfg = Debug|x64
+		{238402A7-D408-42EA-A9BE-FB860B2C95AC}.Debug|x64.Build.0 = Debug|x64
+		{238402A7-D408-42EA-A9BE-FB860B2C95AC}.Release|x64.ActiveCfg = Release|x64
+		{238402A7-D408-42EA-A9BE-FB860B2C95AC}.Release|x64.Build.0 = Release|x64
+		{AC7D2EB0-0F36-467B-BCCE-343EA20C874C}.Debug|x64.ActiveCfg = Debug|x64
+		{AC7D2EB0-0F36-467B-BCCE-343EA20C874C}.Debug|x64.Build.0 = Debug|x64
+		{AC7D2EB0-0F36-467B-BCCE-343EA20C874C}.Release|x64.ActiveCfg = Release|x64
+		{AC7D2EB0-0F36-467B-BCCE-343EA20C874C}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A1B2C3D4-E5F6-47A8-9C0D-1E2F3A4B5C6D}
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{37FFCDE9-6815-460E-A0F3-46C4ECAB9F35} = {48244762-1AA6-42BE-ADB0-68B42E80F077}
+		{07EB07BA-620D-4DD2-B384-1EBD277BBDD7} = {48244762-1AA6-42BE-ADB0-68B42E80F077}
+		{238402A7-D408-42EA-A9BE-FB860B2C95AC} = {48244762-1AA6-42BE-ADB0-68B42E80F077}
+		{AC7D2EB0-0F36-467B-BCCE-343EA20C874C} = {48244762-1AA6-42BE-ADB0-68B42E80F077}
 	EndGlobalSection
 EndGlobal

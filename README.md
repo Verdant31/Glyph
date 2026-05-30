@@ -205,8 +205,10 @@ Todos os 9 experimentos do roadmap passaram. O gate de decisão (exps 1–4 verd
 funcional) foi atendido **com folga**. Detalhes em [`docs/POC_ROADMAP.md`](./docs/POC_ROADMAP.md).
 
 **Próximo passo:** refatorar do POC para o produto real em `src/` — engine como biblioteca, UI tray, sistema
-completo de perfis, instalador. O código em `poc/` permanece como referência e como sandbox de experimentação,
-não como base de produção.
+completo de perfis, instalador. **A stack está decidida** (ver [ADR 0001](./docs/adr/0001-stack-de-implementacao.md)):
+engine C#/.NET 8 + UI WebView2 (protótipo HTML/CSS) em processo único. Estrutura dos projetos em
+[`src/README.md`](./src/README.md). O código em `poc/` permanece como referência e como sandbox de
+experimentação, não como base de produção.
 
 ---
 
@@ -267,7 +269,10 @@ com **mouse/teclado**, o mapeamento relevante ali é controle → teclado/mouse 
 
 ---
 
-## Stack
+## Stack (POC)
+
+> A **stack de produção** (engine C#/.NET 8 + UI WebView2) está fechada no [ADR 0001](./docs/adr/0001-stack-de-implementacao.md),
+> e a estrutura do app real em [`src/README.md`](./src/README.md). Esta seção descreve só a stack da POC.
 
 C# / .NET 8 (`net8.0-windows`). Pacotes: `HidSharp` (leitura HID), `Nefarius.ViGEm.Client` (controle virtual) e `Nefarius.Drivers.HidHide` (ocultar o físico).
 Se o `dotnet restore` reclamar de alguma versão fixada, rode `dotnet add package <nome>` para puxar a mais recente.

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Casca do app: tray + janela WebView2 frameless. Orquestra Core + Drivers. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ControllerMapper.Core\ControllerMapper.Core.csproj" />
+    <ProjectReference Include="..\ControllerMapper.Drivers\ControllerMapper.Drivers.csproj" />
+  </ItemGroup>
+
+  <!-- Copia o prototipo HTML/CSS (assets/ui-proto) pro bin em ui/, servido pelo
+       WebView2 via SetVirtualHostNameToFolderMapping. -->
+  <ItemGroup>
+    <Content Include="..\..\assets\ui-proto\**\*.*" Link="ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3967.48" />
+  </ItemGroup>
+
+</Project>
