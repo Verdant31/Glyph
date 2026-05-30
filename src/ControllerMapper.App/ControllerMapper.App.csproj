@@ -22,6 +22,13 @@
   <ItemGroup>
     <Content Include="..\..\assets\ui-proto\**\*.*" Link="ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Perfis de exemplo do produto, copiados pro bin em profiles/. -->
+  <ItemGroup>
+    <None Update="profiles\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3967.48" />
   </ItemGroup>

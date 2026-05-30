@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using ControllerMapper.Core;
 using Microsoft.Web.WebView2.Core;
 
 namespace ControllerMapper.App;
@@ -26,6 +27,9 @@ public partial class MainWindow : Window
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    // Runtime de remap (DS4 -> virtual + KB/M). Trigger de dev: F9 na janela.
+    private readonly RemapService _remap = new();
 
     public MainWindow()
     {
@@ -99,10 +103,53 @@ public partial class MainWindow : Window
                     ? WindowState.Normal
                     : WindowState.Maximized;
                 break;
+            case "remap-toggle":
+                ToggleRemap();
+                break;
             case "close":
                 Close();
                 break;
         }
+    }
+
+    private async void ToggleRemap()
+    {
+        if (_remap.IsRunning)
+        {
+            await Task.Run(_remap.Stop);
+            SetTitlebar("Glyph");
+            return;
+        }
+
+        SetTitlebar("Glyph — iniciando remap...");
+        try
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "profiles", "default.json");
+            var profile = Profile.Load(path);
+            await Task.Run(() => _remap.Start(profile));
+            SetTitlebar("Glyph — REMAP ON  (F9 desliga)");
+        }
+        catch (Exception ex)
+        {
+            await Task.Run(_remap.Stop);
+            SetTitlebar("Glyph — erro: " + ex.Message);
+        }
+    }
+
+    // Feedback de status no texto da titlebar HTML (.tb-title).
+    private void SetTitlebar(string text)
+    {
+        var core = Web.CoreWebView2;
+        if (core == null) return;
+        string js = System.Text.Json.JsonSerializer.Serialize(text);
+        _ = core.ExecuteScriptAsync(
+            $"(function(){{var t=document.querySelector('.tb-title');if(t)t.textContent={js};}})()");
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _remap.Dispose(); // garante HidHide restaurado e pad desconectado
+        base.OnClosed(e);
     }
 
     // Roda apos o DOM carregar (NavigationCompleted), a cada pagina do proto:
@@ -159,6 +206,11 @@ public partial class MainWindow : Window
           grip('top:0;right:0;width:' + T + ';height:' + T, 'nesw-resize', 14);   // sup-dir
           grip('bottom:0;left:0;width:' + T + ';height:' + T, 'nesw-resize', 16); // inf-esq
           grip('bottom:0;right:0;width:' + T + ';height:' + T, 'nwse-resize', 17);// inf-dir
+
+          // F9 liga/desliga o remap (trigger de dev ate ter botao na UI).
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'F9') { e.preventDefault(); post('remap-toggle'); }
+          });
         })();
         """;
 }

@@ -1,0 +1,8 @@
+{
+  "name": "swap-ab",
+  "description": "Troca Cross <-> Circle (A <-> B) pra teste visivel no joy.cpl",
+  "buttons": {
+    "Cross": "B",
+    "Circle": "A"
+  }
+}

@@ -1,0 +1,147 @@
+using System.Diagnostics;
+using System.Threading;
+using ControllerMapper.Core;
+using ControllerMapper.Drivers;
+
+namespace ControllerMapper.App;
+
+/// <summary>
+/// Runtime de remapeamento: amarra HidHide + DS4 + ViGEm + SendInput + engine
+/// num loop de baixa latencia. Equivalente ao RemapExp.Run da POC, mas como
+/// servico Start/Stop (sem Console) que a UI controla. O Stop restaura o
+/// HidHide e desconecta o pad — sempre.
+/// </summary>
+public sealed class RemapService : IDisposable
+{
+    private const int StallMs = 1500;
+
+    private readonly object _lock = new();
+    private volatile bool _running;
+
+    private Thread? _loopThread;
+    private Thread? _mouseThread;
+    private bool _highRes;
+
+    private HidHideGuard? _guard;
+    private Ds4Controller? _reader;
+    private ViGEmVirtualPad? _pad;
+    private SendInputSink? _sink;
+    private RemapEngine? _engine;
+
+    public bool IsRunning => _running;
+
+    /// <summary>Sobe a sessao de remap com o perfil dado. Lanca se faltar driver/DS4.</summary>
+    public void Start(Profile profile)
+    {
+        lock (_lock)
+        {
+            if (_running) return;
+            try
+            {
+                _sink = new SendInputSink();
+                _engine = new RemapEngine(profile);
+                _guard = new HidHideGuard();          // lanca se HidHide nao instalado
+                _pad = new ViGEmVirtualPad();
+                _reader = new Ds4Controller();
+
+                // Ordem importa: allowlist+ocultar -> conectar virtual -> abrir/calibrar DS4.
+                _guard.Hide();                          // lanca se DS4 nao achado
+                _pad.Connect();                         // lanca se ViGEmBus ausente
+                _reader.Open();                         // lanca se nao abrir/calibrar
+
+                _running = true;
+                _loopThread = new Thread(Loop)
+                {
+                    IsBackground = true,
+                    Name = "remap-loop",
+                    Priority = ThreadPriority.AboveNormal,
+                };
+                _loopThread.Start();
+
+                if (_engine.UsesMouse)
+                {
+                    HighResTimer.Begin();
+                    _highRes = true;
+                    _mouseThread = new Thread(MouseLoop) { IsBackground = true, Name = "mouse-emit" };
+                    _mouseThread.Start();
+                }
+            }
+            catch
+            {
+                CleanupLocked();
+                throw;
+            }
+        }
+    }
+
+    // read -> engine -> saida. Em estagnacao (DS4 agarrado/desconectado), solta
+    // os inputs presos pra nao travar tecla/cursor; o reader reabre por dentro.
+    private void Loop()
+    {
+        var sinceGood = Stopwatch.StartNew();
+        bool released = false;
+        while (_running)
+        {
+            if (_reader!.TryReadState(out var state))
+            {
+                sinceGood.Restart();
+                released = false;
+                _engine!.Process(state, _pad!, _sink!);
+            }
+            else if (!released && sinceGood.ElapsedMilliseconds >= StallMs)
+            {
+                _engine!.ReleaseAllHeld(_sink!);
+                _engine.StopMouse();
+                released = true;
+            }
+        }
+    }
+
+    // Emissor de mouse em cadencia fixa e alta (desacoplado da taxa de report).
+    private void MouseLoop()
+    {
+        var sw = Stopwatch.StartNew();
+        double last = 0;
+        while (_running)
+        {
+            double now = sw.Elapsed.TotalSeconds;
+            double dt = now - last;
+            last = now;
+            _engine!.EmitMouseStep(dt, _sink!);
+            Thread.Sleep(2);
+        }
+    }
+
+    /// <summary>Para a sessao e restaura tudo (HidHide, pad). Idempotente.</summary>
+    public void Stop()
+    {
+        lock (_lock)
+        {
+            if (!_running && _guard == null) return;
+            _running = false;
+            try { _loopThread?.Join(800); } catch { }
+            try { _mouseThread?.Join(500); } catch { }
+            CleanupLocked();
+        }
+    }
+
+    // Libera recursos e restaura estado externo. Chamado no Stop e no Start que falha.
+    private void CleanupLocked()
+    {
+        if (_highRes) { try { HighResTimer.End(); } catch { } _highRes = false; }
+        try { if (_engine != null && _sink != null) _engine.ReleaseAllHeld(_sink); } catch { }
+        try { _pad?.Dispose(); } catch { }
+        try { _reader?.Dispose(); } catch { }
+        try { _guard?.Dispose(); } catch { }   // restaura o HidHide
+
+        _engine = null;
+        _pad = null;
+        _reader = null;
+        _sink = null;
+        _guard = null;
+        _loopThread = null;
+        _mouseThread = null;
+    }
+
+    public void Dispose() => Stop();
+}
