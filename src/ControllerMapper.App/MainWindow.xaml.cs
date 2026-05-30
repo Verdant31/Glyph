@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using ControllerMapper.Core;
+using ControllerMapper.Drivers;
 using Microsoft.Web.WebView2.Core;
 
 namespace ControllerMapper.App;
@@ -30,6 +31,9 @@ public partial class MainWindow : Window
 
     // Runtime de remap (DS4 -> virtual + KB/M). Trigger de dev: F9 na janela.
     private readonly RemapService _remap = new();
+
+    // Sonda de leitura (so loga PhysicalState, sem esconder/virtual). Trigger: F10.
+    private readonly ReaderProbe _probe = new();
 
     public MainWindow()
     {
@@ -86,6 +90,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Sonda de leitura: "read-probe:xinput" (F10) ou "read-probe:dinput" (F11).
+        if (msg is not null && msg.StartsWith("read-probe:"))
+        {
+            ToggleReadProbe(msg["read-probe:".Length..]);
+            return;
+        }
+
         switch (msg)
         {
             case "drag":
@@ -136,6 +147,35 @@ public partial class MainWindow : Window
         }
     }
 
+    // Sonda de leitura: so loga PhysicalState pra conferir a decodificacao, sem
+    // esconder/virtual. F10 = XInput; F11 = DInput (8BitDo modo D).
+    private async void ToggleReadProbe(string kind)
+    {
+        if (_probe.IsRunning)
+        {
+            await Task.Run(_probe.Stop);
+            SetTitlebar("Glyph");
+            return;
+        }
+
+        IPhysicalController reader = kind == "dinput"
+            ? new Ds8BitDoController()
+            : new XInputController();
+        string label = kind == "dinput" ? "DInput (8BitDo modo D)" : "XInput";
+
+        SetTitlebar($"Glyph — sonda {label}: abrindo...");
+        try
+        {
+            await Task.Run(() => _probe.Start(reader));
+            SetTitlebar($"Glyph — LENDO {label} (log: %TEMP%\\glyph-read.log)");
+        }
+        catch (Exception ex)
+        {
+            await Task.Run(_probe.Stop);
+            SetTitlebar("Glyph — erro: " + ex.Message);
+        }
+    }
+
     // Feedback de status no texto da titlebar HTML (.tb-title).
     private void SetTitlebar(string text)
     {
@@ -149,6 +189,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _remap.Dispose(); // garante HidHide restaurado e pad desconectado
+        _probe.Dispose();
         base.OnClosed(e);
     }
 
@@ -210,6 +251,8 @@ public partial class MainWindow : Window
           // F9 liga/desliga o remap (trigger de dev ate ter botao na UI).
           document.addEventListener('keydown', function (e) {
             if (e.key === 'F9') { e.preventDefault(); post('remap-toggle'); }
+            if (e.key === 'F10') { e.preventDefault(); post('read-probe:xinput'); }
+            if (e.key === 'F11') { e.preventDefault(); post('read-probe:dinput'); }
           });
         })();
         """;
