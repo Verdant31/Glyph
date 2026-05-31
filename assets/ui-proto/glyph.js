@@ -77,6 +77,7 @@
 
     var card = $('.active-now');
     if (!card) return;
+    card.classList.remove('is-activating');   // o estado real chegou: para o loading
     var label = $('.an-label', card);
     var title = $('.an-title', card);
     var sub = $('.an-sub', card);
@@ -107,12 +108,33 @@
     }
   }
 
+  // Loading otimista no card ao clicar "Ativar", ate o C# empurrar o estado real.
+  function startActivating() {
+    var card = $('.active-now');
+    if (!card) return;
+    card.classList.add('is-activating');
+    card.classList.remove('is-paused', 'is-error');
+    setText($('.an-label', card), 'Ativando');
+    var sel = $('.profile.is-selected .p-name') || $('.profile.is-active .p-name');
+    setText($('.an-title', card), sel ? sel.textContent : 'Preparando…');
+    setText($('.an-sub', card), 'Conectando o controle e aplicando o perfil…');
+    var btn = $('#glyph-toggle', card);
+    if (btn) { btn.disabled = true; btn.textContent = 'Ativando…'; }
+  }
+
   function initIndex() {
     document.addEventListener('click', function (e) {
       if (!e.target.closest) return;
 
       var toggle = e.target.closest('#glyph-toggle');
-      if (toggle) { if (!toggle.disabled) post('remap-toggle'); return; }
+      if (toggle) {
+        if (toggle.disabled) return;
+        // se a acao e ATIVAR (nao "Pausar"), mostra o loading no card durante o
+        // setup do engine (~1s: ocultar + abrir/calibrar o controle).
+        if (!/pausar/i.test(toggle.textContent)) startActivating();
+        post('remap-toggle');
+        return;
+      }
 
       if (e.target.closest('#glyph-new')) { post('editor:new'); return; }
 

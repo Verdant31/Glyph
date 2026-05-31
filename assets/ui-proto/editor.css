@@ -15,7 +15,12 @@
 .save-state .dot { width: 6px; height: 6px; border-radius: var(--r-full); background: var(--success); }
 
 /* layout do editor */
-.editor { display: grid; grid-template-columns: 1fr 340px; gap: var(--sp-6); min-height: 0; height: 100%; }
+/* O editor preenche a altura do conteudo; os paineis (canvas/inspector) rolam
+   por dentro, entao a pagina nao ganha scrollbar no load. (editor.css so carrega
+   na tela de editar, entao sobrescrever .content aqui nao afeta as outras telas.) */
+.content { display: flex; flex-direction: column; overflow: hidden; }
+.page-head { flex: none; }
+.editor { display: grid; grid-template-columns: 1fr 340px; gap: var(--sp-6); min-height: 0; flex: 1; }
 
 /* canvas do controle */
 .canvas { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r-lg);

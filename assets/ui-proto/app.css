@@ -129,6 +129,17 @@ body {
 .active-now.is-error { background: color-mix(in srgb, var(--danger) 12%, var(--surface-2));
   border-color: color-mix(in srgb, var(--danger) 45%, var(--border-default)); }
 .active-now.is-error .an-label { color: var(--danger); }
+/* ativando: loading no card inteiro enquanto a sessao sobe (~1s: ocultar + calibrar) */
+.active-now.is-activating { position: relative; overflow: hidden; }
+.active-now.is-activating::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.07) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: glyphShimmer 1.2s ease-in-out infinite;
+}
+@keyframes glyphShimmer { to { transform: translateX(100%); } }
+.active-now.is-activating .glyph-badge { animation: glyphPulse 1.2s ease-in-out infinite; }
+@keyframes glyphPulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
 
 /* ---- lista de perfis ---- */
 .section-label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
