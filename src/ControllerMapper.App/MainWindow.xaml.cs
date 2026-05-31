@@ -29,11 +29,17 @@ public partial class MainWindow : Window
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
-    // Runtime de remap (DS4 -> virtual + KB/M). Trigger de dev: F9 na janela.
+    // Runtime de remap (DS4 -> virtual + KB/M). Liga/desliga pela UI (botao
+    // Ativar/Pausar) ou pelo F9 de dev.
     private readonly RemapService _remap = new();
 
     // Sonda de leitura (so loga PhysicalState, sem esconder/virtual). Trigger: F10.
     private readonly ReaderProbe _probe = new();
+
+    // Sessao ativa: o controle e o perfil em uso enquanto o remap roda. Null quando
+    // pausado. Alimentam o estado empurrado pra UI sem re-detectar.
+    private DetectedController? _active;
+    private Profile? _activeProfile;
 
     public MainWindow()
     {
@@ -99,6 +105,10 @@ public partial class MainWindow : Window
 
         switch (msg)
         {
+            case "ui-ready":
+                // A UI montou (glyph.js) e pediu o estado inicial.
+                PushState();
+                break;
             case "drag":
                 // DragMove() do WPF falha porque o WebView2 captura o mouse no HWND
                 // dele. WM_NCLBUTTONDOWN/HTCAPTION inicia o loop de move do Windows.
@@ -128,27 +138,67 @@ public partial class MainWindow : Window
         if (_remap.IsRunning)
         {
             await Task.Run(_remap.Stop);
-            SetTitlebar("Glyph");
+            _active = null;
+            _activeProfile = null;
+            PushState();
             return;
         }
 
-        SetTitlebar("Glyph — detectando controle...");
         try
         {
             var detected = ControllerManager.Detect()
-                ?? throw new InvalidOperationException("Nenhum controle detectado (DS4, 8BitDo modo D, ou XInput).");
+                ?? throw new InvalidOperationException(
+                    "Nenhum controle detectado. Conecte um DualShock 4, um 8BitDo no modo D, ou um controle XInput.");
             var path = Path.Combine(AppContext.BaseDirectory, "profiles", "default.json");
             var profile = Profile.Load(path);
             await Task.Run(() => _remap.Start(profile, detected));
-            SetTitlebar($"Glyph — REMAP ON · {detected.Name}  (F9 desliga)");
+            _active = detected;
+            _activeProfile = profile;
+            PushState();
             if (detected.Advice is not null) ShowXInputModal();
         }
         catch (Exception ex)
         {
             await Task.Run(_remap.Stop);
-            SetTitlebar("Glyph — erro: " + ex.Message);
+            _active = null;
+            _activeProfile = null;
+            PushState(error: ex.Message);
         }
     }
+
+    // Empurra o estado real do app pra UI (glyph.js -> window.glyph.render).
+    // Quando pausado, detecta o controle em background so pra mostrar no chip;
+    // quando rodando, reusa a sessao ativa (sem re-detectar).
+    private async void PushState(string? error = null)
+    {
+        var core = Web.CoreWebView2;
+        if (core == null) return;
+
+        bool running = _remap.IsRunning;
+        var ctrl = running ? _active : await Task.Run(ControllerManager.Detect);
+
+        var state = new
+        {
+            running,
+            controllerName = ctrl?.Name,
+            controllerSub = running ? "Em uso pelo Glyph"
+                                    : ctrl is null ? "Conecte um controle" : "Conectado",
+            controllerConnected = ctrl is not null,
+            profileName = running ? DisplayName(_activeProfile) : null,
+            profileSub = running ? _activeProfile?.Description : null,
+            error,
+        };
+
+        string json = System.Text.Json.JsonSerializer.Serialize(state);
+        if (Web.CoreWebView2 == null) return; // a janela pode ter fechado durante o await
+        _ = core.ExecuteScriptAsync($"window.glyph&&window.glyph.render({json})");
+    }
+
+    // Nome amigavel do perfil pra UI (o "default" tecnico vira "Padrao").
+    private static string DisplayName(Profile? p) =>
+        p is null ? "Perfil ativo"
+        : string.Equals(p.Name, "default", StringComparison.OrdinalIgnoreCase) ? "Padrão"
+        : p.Name;
 
     // Sonda de leitura: so loga PhysicalState pra conferir a decodificacao, sem
     // esconder/virtual. F10 = XInput; F11 = DInput (8BitDo modo D).

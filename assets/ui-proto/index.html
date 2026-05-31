@@ -59,8 +59,8 @@
       <div class="status-chip">
         <span class="dot"></span>
         <div>
-          <div class="st-name">DualShock 4</div>
-          <div class="st-sub">Conectado · Bluetooth</div>
+          <div class="st-name">Procurando…</div>
+          <div class="st-sub">Detectando controle</div>
         </div>
       </div>
     </aside>
@@ -84,16 +84,17 @@
         </div>
       </div>
 
-      <!-- ativo agora (momento coral, single highlight) -->
-      <section class="active-now">
+      <!-- ativo agora = centro de controle (status real + Ativar/Pausar).
+           Default pausado; a casca C# atualiza via window.glyph.render(). -->
+      <section class="active-now is-paused">
         <div class="glyph-badge"><svg width="30" height="30"><use href="#glyph"/></svg></div>
         <div>
-          <div class="an-label">Ativo agora</div>
-          <div class="an-title">Mira suave</div>
-          <div class="an-sub">Glyph detectou <b>Hero Siege</b> e aplicou este perfil automaticamente.</div>
+          <div class="an-label">Pausado</div>
+          <div class="an-title">O Glyph está pausado</div>
+          <div class="an-sub">Conecte um controle e ative para começar.</div>
         </div>
         <div class="spacer"></div>
-        <span class="pill"><span class="dot"></span> Em uso</span>
+        <button id="glyph-toggle" class="btn btn-primary glyph-toggle">Ativar</button>
       </section>
 
       <!-- lista -->
@@ -145,5 +146,6 @@
   </div>
 </div>
 
+<script src="glyph.js?v=1"></script>
 </body>
 </html>

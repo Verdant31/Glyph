@@ -98,6 +98,7 @@ body {
 .btn-primary:hover { background: var(--accent-blue-hover); }
 .btn-ghost { background: transparent; color: var(--text-secondary); border-color: var(--border-default); }
 .btn-ghost:hover { background: var(--surface-2); color: var(--text-primary); }
+.btn:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
 
 /* ---- card "ativo agora" (o momento coral) ---- */
 .active-now {
@@ -116,9 +117,18 @@ body {
 .active-now .an-sub { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
 .active-now .an-sub b { color: var(--text-primary); font-weight: 600; }
 .active-now .spacer { flex: 1; }
+.glyph-toggle { flex: none; min-width: 92px; justify-content: center; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
   padding: 4px 10px; border-radius: var(--r-full); background: var(--accent-coral-subtle); color: var(--accent-coral); }
 .pill .dot { width: 6px; height: 6px; border-radius: var(--r-full); background: var(--accent-coral); }
+
+/* pausado: card neutro (sem o momento coral) */
+.active-now.is-paused { background: var(--surface-2); border-color: var(--border-default); }
+.active-now.is-paused .an-label { color: var(--text-tertiary); }
+/* erro: card de falha (não deu pra ativar) */
+.active-now.is-error { background: color-mix(in srgb, var(--danger) 12%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border-default)); }
+.active-now.is-error .an-label { color: var(--danger); }
 
 /* ---- lista de perfis ---- */
 .section-label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
