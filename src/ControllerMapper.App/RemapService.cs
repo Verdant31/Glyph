@@ -23,15 +23,15 @@ public sealed class RemapService : IDisposable
     private bool _highRes;
 
     private HidHideGuard? _guard;
-    private Ds4Controller? _reader;
+    private IPhysicalController? _reader;
     private ViGEmVirtualPad? _pad;
     private SendInputSink? _sink;
     private RemapEngine? _engine;
 
     public bool IsRunning => _running;
 
-    /// <summary>Sobe a sessao de remap com o perfil dado. Lanca se faltar driver/DS4.</summary>
-    public void Start(Profile profile)
+    /// <summary>Sobe a sessao de remap com o perfil e o controle detectado.</summary>
+    public void Start(Profile profile, DetectedController controller)
     {
         lock (_lock)
         {
@@ -40,12 +40,19 @@ public sealed class RemapService : IDisposable
             {
                 _sink = new SendInputSink();
                 _engine = new RemapEngine(profile);
-                _guard = new HidHideGuard();          // lanca se HidHide nao instalado
                 _pad = new ViGEmVirtualPad();
-                _reader = new Ds4Controller();
+                _reader = controller.Reader;
 
-                // Ordem importa: allowlist+ocultar -> conectar virtual -> abrir/calibrar DS4.
-                _guard.Hide();                          // lanca se DS4 nao achado
+                // Ocultar o fisico so vale pra controles HID (DS4, 8BitDo modo D).
+                // XInput nao e hideavel (HideTarget null) -> pulamos (input dobrado
+                // na saida de pad virtual; perfis de teclado/mouse seguem limpos).
+                if (controller.HideTarget is { } hide)
+                {
+                    _guard = new HidHideGuard();          // lanca se HidHide nao instalado
+                    _guard.Hide(hide.vid, hide.pid);      // lanca se o controle nao achado
+                }
+
+                // Ordem: allowlist+ocultar -> conectar virtual -> abrir/calibrar leitor.
                 _pad.Connect();                         // lanca se ViGEmBus ausente
                 _reader.Open();                         // lanca se nao abrir/calibrar
 

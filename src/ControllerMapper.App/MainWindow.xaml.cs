@@ -132,13 +132,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        SetTitlebar("Glyph — iniciando remap...");
+        SetTitlebar("Glyph — detectando controle...");
         try
         {
+            var detected = ControllerManager.Detect()
+                ?? throw new InvalidOperationException("Nenhum controle detectado (DS4, 8BitDo modo D, ou XInput).");
             var path = Path.Combine(AppContext.BaseDirectory, "profiles", "default.json");
             var profile = Profile.Load(path);
-            await Task.Run(() => _remap.Start(profile));
-            SetTitlebar("Glyph — REMAP ON  (F9 desliga)");
+            await Task.Run(() => _remap.Start(profile, detected));
+            SetTitlebar($"Glyph — REMAP ON · {detected.Name}  (F9 desliga)");
+            if (detected.Advice is not null) ShowXInputModal();
         }
         catch (Exception ex)
         {
@@ -185,6 +188,84 @@ public partial class MainWindow : Window
         _ = core.ExecuteScriptAsync(
             $"(function(){{var t=document.querySelector('.tb-title');if(t)t.textContent={js};}})()");
     }
+
+    // Modal explicativo (com ilustracao) seguindo o design system. Orienta o usuario
+    // ao modo DInput quando detecta XInput. Copy menos tecnica + ilustracao line-art.
+    private void ShowXInputModal()
+    {
+        var core = Web.CoreWebView2;
+        if (core == null) return;
+        static string Q(string s) => System.Text.Json.JsonSerializer.Serialize(s);
+        string vars =
+            "var __title=" + Q("Seu controle está no modo X") + ";" +
+            "var __p1=" + Q("Nesse modo, o Windows mostra seu controle pro jogo duas vezes — o seu e o virtual que o Glyph cria. Aí o jogo se confunde (o famoso input dobrado), e não dá pra esconder isso no modo X.") + ";" +
+            "var __p2=" + Q("Pra ficar tudo redondo, é só usar o controle no modo D: o remap de pad fica limpo, sem o controle aparecer duas vezes.") + ";" +
+            "var __comboLabel=" + Q("Desligue e ligue o controle segurando") + ";" +
+            "var __comboNote=" + Q("O combo varia conforme o modelo. Se esse não funcionar, pesquise no Google como colocar o seu controle no modo D (DInput).") + ";" +
+            "var __foot=" + Q("Mapas de teclado e mouse já funcionam normal, mesmo no modo X.") + ";";
+        _ = core.ExecuteScriptAsync(vars + ModalScript);
+    }
+
+    // Usa __title/__p1/__p2/__comboLabel/__foot injetados antes. Tudo via tokens var(--...).
+    private const string ModalScript = """
+        (function () {
+          var ID = 'glyph-modal';
+          var old = document.getElementById(ID); if (old) old.remove();
+          if (!document.getElementById('glyph-modal-style')) {
+            var st = document.createElement('style'); st.id = 'glyph-modal-style';
+            st.textContent = '@keyframes glyphFade{from{opacity:0}to{opacity:1}}@keyframes glyphPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}';
+            (document.head || document.documentElement).appendChild(st);
+          }
+          var ov = document.createElement('div'); ov.id = ID;
+          ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:rgba(5,6,10,.55);backdrop-filter:blur(3px);font-family:var(--font-ui);animation:glyphFade .15s ease-out';
+          function close(){ ov.remove(); document.removeEventListener('keydown', onKey); }
+          function onKey(e){ if (e.key === 'Escape') close(); }
+          document.addEventListener('keydown', onKey);
+          ov.addEventListener('mousedown', function (e) { if (e.target === ov) close(); });
+
+          var m = document.createElement('div');
+          m.style.cssText = 'width:440px;max-width:100%;background:var(--surface-1);border:1px solid var(--border-default);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-overlay);animation:glyphPop .2s ease-out';
+
+          var art = document.createElement('div');
+          art.style.cssText = 'display:grid;place-items:center;padding:26px 0 22px;background:linear-gradient(180deg,var(--accent-coral-subtle),var(--surface-1));border-bottom:1px solid var(--border-subtle)';
+          art.innerHTML = '<svg width="138" height="84" viewBox="0 0 112 70" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><defs><g id="gp"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258A4 4 0 0 0 17.32 5z"/></g></defs><use href="#gp" transform="translate(40,20) scale(2.3)" stroke="var(--accent-coral)" opacity=".35"/><use href="#gp" transform="translate(20,6) scale(2.3)" stroke="var(--accent-blue)"/></svg>';
+
+          var c = document.createElement('div'); c.style.cssText = 'padding:20px 24px 22px';
+          var h = document.createElement('div'); h.textContent = __title;
+          h.style.cssText = 'font-size:19px;font-weight:600;letter-spacing:-.01em;color:var(--text-primary)';
+          var p1 = document.createElement('p'); p1.textContent = __p1;
+          p1.style.cssText = 'margin:10px 0 0;font-size:14px;line-height:21px;color:var(--text-secondary)';
+          var p2 = document.createElement('p'); p2.textContent = __p2;
+          p2.style.cssText = 'margin:9px 0 0;font-size:14px;line-height:21px;color:var(--text-secondary)';
+
+          var hint = document.createElement('div');
+          hint.style.cssText = 'display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:16px;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--r-md)';
+          var hl = document.createElement('span'); hl.textContent = __comboLabel;
+          hl.style.cssText = 'font-size:13px;color:var(--text-secondary)';
+          function key(t){ var k=document.createElement('span'); k.textContent=t; k.style.cssText='font-family:var(--font-mono);font-size:12px;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border-default);border-bottom-width:2px;border-radius:var(--r-sm);padding:3px 8px'; return k; }
+          var plus = document.createElement('span'); plus.textContent = '+'; plus.style.cssText = 'color:var(--text-tertiary)';
+          hint.appendChild(hl); hint.appendChild(key('START')); hint.appendChild(plus); hint.appendChild(key('B'));
+
+          var note = document.createElement('p'); note.textContent = __comboNote;
+          note.style.cssText = 'margin:8px 0 0;font-size:12px;line-height:17px;color:var(--text-tertiary)';
+
+          var foot = document.createElement('div'); foot.textContent = __foot;
+          foot.style.cssText = 'margin-top:14px;font-size:12px;line-height:16px;color:var(--text-tertiary)';
+
+          var bar = document.createElement('div'); bar.style.cssText = 'display:flex;justify-content:flex-end;margin-top:20px';
+          var ok = document.createElement('button'); ok.textContent = 'Entendi';
+          ok.style.cssText = 'font:inherit;font-size:14px;font-weight:600;color:var(--on-blue);background:var(--accent-blue);border:0;border-radius:var(--r-md);padding:9px 18px;cursor:pointer';
+          ok.onmouseenter = function () { ok.style.background = 'var(--accent-blue-hover)'; };
+          ok.onmouseleave = function () { ok.style.background = 'var(--accent-blue)'; };
+          ok.onclick = close;
+          bar.appendChild(ok);
+
+          c.appendChild(h); c.appendChild(p1); c.appendChild(p2); c.appendChild(hint); c.appendChild(note); c.appendChild(foot); c.appendChild(bar);
+          m.appendChild(art); m.appendChild(c);
+          ov.appendChild(m); document.body.appendChild(ov);
+          ok.focus();
+        })();
+        """;
 
     protected override void OnClosed(EventArgs e)
     {

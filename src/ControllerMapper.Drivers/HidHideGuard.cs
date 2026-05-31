@@ -27,24 +27,24 @@ public sealed class HidHideGuard : IDisposable
         _appPath = Environment.ProcessPath ?? "";
     }
 
-    /// <summary>Oculta o DS4 de todo mundo menos este processo. Idempotente.</summary>
-    public void Hide()
+    /// <summary>Oculta o controle (VID/PID) de todo mundo menos este processo. Idempotente.</summary>
+    public void Hide(ushort vid, ushort pid)
     {
         _prevActive = _hh.IsActive;
 
         // Allowlist do nosso exe PRIMEIRO: se um cloak ficou preso ativo, ainda
-        // enxergamos o DS4 pra enumerar e nos curamos.
+        // enxergamos o controle pra enumerar e nos curamos.
         if (!string.IsNullOrEmpty(_appPath))
         {
             _hh.AddApplicationPath(_appPath, throwIfInvalid: true);
             _weAllowed = true;
         }
 
-        var ds4 = DeviceList.Local.GetHidDevices()
-            .FirstOrDefault(d => d.VendorID == Ds4Controller.Vid && d.ProductID == Ds4Controller.Pid)
-            ?? throw new InvalidOperationException($"DS4 nao encontrado (VID_{Ds4Controller.Vid:X4} PID_{Ds4Controller.Pid:X4}).");
+        var dev = DeviceList.Local.GetHidDevices()
+            .FirstOrDefault(d => d.VendorID == vid && d.ProductID == pid)
+            ?? throw new InvalidOperationException($"Controle nao encontrado pra ocultar (VID_{vid:X4} PID_{pid:X4}).");
 
-        _instanceId = PathToInstanceId(ds4.GetFileSystemName());
+        _instanceId = PathToInstanceId(dev.GetFileSystemName());
         if (string.IsNullOrEmpty(_instanceId)
             || !_instanceId.StartsWith("HID\\", StringComparison.OrdinalIgnoreCase)
             || _instanceId.Length < "HID\\VID_0000&PID_0000\\X".Length)

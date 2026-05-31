@@ -50,6 +50,17 @@ public sealed class XInputController : IPhysicalController
 
     public void Dispose() { /* XInput nao mantem handle */ }
 
+    /// <summary>True se ha algum controle XInput conectado (qualquer slot 0-3).</summary>
+    public static bool AnyConnected()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            var probe = default(XINPUT_STATE);
+            if (XInputGetState(i, ref probe) == 0) return true;
+        }
+        return false;
+    }
+
     private static PhysicalState Map(XINPUT_GAMEPAD g)
     {
         var (lx, ly) = Stick(g.sThumbLX, g.sThumbLY, LeftDeadzone);
