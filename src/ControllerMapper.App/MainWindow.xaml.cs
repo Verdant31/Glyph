@@ -40,6 +40,13 @@ public partial class MainWindow : Window
     // pausado. Alimentam o estado empurrado pra UI sem re-detectar.
     private DetectedController? _active;
     private Profile? _activeProfile;
+    private string? _activeId;
+
+    // Perfil selecionado na UI (id = nome do arquivo). E o que o Ativar usa, e o
+    // que o SwapProfile aplica ao vivo. Comeca no "default" (fallback).
+    private string _selectedId = "default";
+
+    private static string ProfilesDir => Path.Combine(AppContext.BaseDirectory, "profiles");
 
     public MainWindow()
     {
@@ -103,6 +110,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Seleciona um perfil pelo id (clique na lista). Aplica ao vivo se rodando.
+        if (msg is not null && msg.StartsWith("profile:select:"))
+        {
+            SelectProfile(msg["profile:select:".Length..]);
+            return;
+        }
+
         switch (msg)
         {
             case "ui-ready":
@@ -140,6 +154,7 @@ public partial class MainWindow : Window
             await Task.Run(_remap.Stop);
             _active = null;
             _activeProfile = null;
+            _activeId = null;
             PushState();
             return;
         }
@@ -149,11 +164,11 @@ public partial class MainWindow : Window
             var detected = ControllerManager.Detect()
                 ?? throw new InvalidOperationException(
                     "Nenhum controle detectado. Conecte um DualShock 4, um 8BitDo no modo D, ou um controle XInput.");
-            var path = Path.Combine(AppContext.BaseDirectory, "profiles", "default.json");
-            var profile = Profile.Load(path);
+            var profile = ProfileStore.Find(ProfilesDir, _selectedId);
             await Task.Run(() => _remap.Start(profile, detected));
             _active = detected;
             _activeProfile = profile;
+            _activeId = _selectedId;
             PushState();
             if (detected.Advice is not null) ShowXInputModal();
         }
@@ -162,8 +177,26 @@ public partial class MainWindow : Window
             await Task.Run(_remap.Stop);
             _active = null;
             _activeProfile = null;
+            _activeId = null;
             PushState(error: ex.Message);
         }
+    }
+
+    // Clique num perfil da lista: vira o selecionado. Se o remap estiver rodando,
+    // troca ao vivo (sem reabrir nada); senao, so define o que o Ativar vai usar.
+    private void SelectProfile(string id)
+    {
+        _selectedId = id;
+        if (!_remap.IsRunning) { PushState(); return; }
+        try
+        {
+            var profile = ProfileStore.Find(ProfilesDir, id);
+            _remap.SwapProfile(profile);
+            _activeProfile = profile;
+            _activeId = id;
+            PushState();
+        }
+        catch (Exception ex) { PushState(error: ex.Message); }
     }
 
     // Empurra o estado real do app pra UI (glyph.js -> window.glyph.render).
@@ -175,7 +208,20 @@ public partial class MainWindow : Window
         if (core == null) return;
 
         bool running = _remap.IsRunning;
+        string dir = ProfilesDir;
+        var entries = await Task.Run(() => ProfileStore.LoadAll(dir));
         var ctrl = running ? _active : await Task.Run(ControllerManager.Detect);
+
+        var profiles = entries.Select(e => new
+        {
+            id = e.Id,
+            name = DisplayName(e.Profile),
+            description = e.Profile.Description,
+            kbm = e.Profile.UsesKeyboardMouse,
+            games = e.Profile.Games,
+            active = running && string.Equals(e.Id, _activeId, StringComparison.OrdinalIgnoreCase),
+            selected = string.Equals(e.Id, _selectedId, StringComparison.OrdinalIgnoreCase),
+        });
 
         var state = new
         {
@@ -186,6 +232,7 @@ public partial class MainWindow : Window
             controllerConnected = ctrl is not null,
             profileName = running ? DisplayName(_activeProfile) : null,
             profileSub = running ? _activeProfile?.Description : null,
+            profiles,
             error,
         };
 

@@ -1,0 +1,107 @@
+using ControllerMapper.Core;
+
+namespace ControllerMapper.Tests;
+
+public class ProfileTests
+{
+    [Fact]
+    public void UsesKeyboardMouse_false_for_pad_only()
+    {
+        var p = Profile.Parse("""{ "buttons": { "Cross": "B" }, "axes": { "LeftStickY": { "invert": true } } }""");
+        Assert.False(p.UsesKeyboardMouse);
+    }
+
+    [Fact]
+    public void UsesKeyboardMouse_true_for_key_button_target()
+    {
+        var p = Profile.Parse("""{ "buttons": { "Cross": "key:Space" } }""");
+        Assert.True(p.UsesKeyboardMouse);
+    }
+
+    [Fact]
+    public void UsesKeyboardMouse_true_for_mouse_axis()
+    {
+        var p = Profile.Parse("""{ "axes": { "RightStickX": { "mouse": "x" } } }""");
+        Assert.True(p.UsesKeyboardMouse);
+    }
+
+    [Fact]
+    public void UsesKeyboardMouse_true_for_wasd_axis()
+    {
+        var p = Profile.Parse("""{ "axes": { "LeftStickX": { "keyNeg": "A", "keyPos": "D" } } }""");
+        Assert.True(p.UsesKeyboardMouse);
+    }
+
+    [Fact]
+    public void Games_parsed_as_labels()
+    {
+        var p = Profile.Parse("""{ "name": "x", "games": ["CS2", "Hero Siege"] }""");
+        Assert.Equal(new[] { "CS2", "Hero Siege" }, p.Games);
+    }
+}
+
+public class ProfileStoreTests
+{
+    [Fact]
+    public void LoadAll_lists_profiles_with_file_id_default_first()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "swap-ab.json"), """{ "name": "Troca de A/B" }""");
+            File.WriteAllText(Path.Combine(dir, "default.json"), """{ "name": "Padrao" }""");
+
+            var entries = ProfileStore.LoadAll(dir);
+
+            Assert.Equal(2, entries.Count);
+            Assert.Equal("default", entries[0].Id);          // default sempre primeiro
+            Assert.Equal("swap-ab", entries[1].Id);
+            Assert.Equal("Troca de A/B", entries[1].Profile.Name);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void LoadAll_skips_invalid_files_without_throwing()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "ok.json"), """{ "name": "ok" }""");
+            File.WriteAllText(Path.Combine(dir, "broken.json"), "{ not json");
+
+            var entries = ProfileStore.LoadAll(dir);
+
+            Assert.Single(entries);
+            Assert.Equal("ok", entries[0].Id);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void LoadAll_uses_filename_as_name_when_missing()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "no-name.json"), "{}");
+            var entries = ProfileStore.LoadAll(dir);
+            Assert.Equal("no-name", entries[0].Profile.Name);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void LoadAll_empty_for_missing_dir()
+    {
+        var entries = ProfileStore.LoadAll(Path.Combine(Path.GetTempPath(), "glyph-nope-" + Guid.NewGuid()));
+        Assert.Empty(entries);
+    }
+
+    private static string NewTempDir()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "glyph-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+}

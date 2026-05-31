@@ -23,8 +23,26 @@ public sealed class Profile
 {
     public string Name { get; set; } = "";
     public string? Description { get; set; }
+
+    /// <summary>
+    /// Rotulos de jogos a que este perfil se aplica (ex.: "CS2", "Hero Siege"),
+    /// so pra exibir na lista. O casamento real por executavel (auto-troca de
+    /// perfil) e da Fase 2 e entra como campo proprio depois.
+    /// </summary>
+    public List<string>? Games { get; set; }
+
     public Dictionary<string, string>? Buttons { get; set; }
     public Dictionary<string, AxisTransform>? Axes { get; set; }
+
+    /// <summary>True se o perfil produz teclado/mouse (botao key:/mouse: ou eixo
+    /// com mouse/keyNeg/keyPos). A UI usa pra marcar o perfil como "Teclado + mouse".</summary>
+    public bool UsesKeyboardMouse =>
+        (Buttons != null && Buttons.Values.Any(IsKbmTarget)) ||
+        (Axes != null && Axes.Values.Any(a => a.Mouse != null || a.KeyNeg != null || a.KeyPos != null));
+
+    private static bool IsKbmTarget(string target) =>
+        target.StartsWith("key:", StringComparison.OrdinalIgnoreCase) ||
+        target.StartsWith("mouse:", StringComparison.OrdinalIgnoreCase);
 
     public string? ResolveButton(string ds4Name) =>
         Buttons != null && Buttons.TryGetValue(ds4Name, out var v) ? v : null;

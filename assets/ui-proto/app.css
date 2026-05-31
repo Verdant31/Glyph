@@ -153,9 +153,13 @@ body {
 .profile .p-menu { color: var(--text-tertiary); padding: 6px; border-radius: var(--r-sm); display: grid; place-items: center; }
 .profile .p-menu:hover { background: var(--surface-1); color: var(--text-primary); }
 
-/* estado ativo no item da lista */
+/* estado ativo no item da lista (rodando agora — coral) */
 .profile.is-active { border-color: color-mix(in srgb, var(--accent-coral) 45%, transparent); background: color-mix(in srgb, var(--accent-coral-subtle) 60%, var(--surface-2)); }
 .profile.is-active .p-icon { background: var(--accent-coral-subtle); color: var(--accent-coral); }
+
+/* selecionado mas pausado (o que o Ativar vai usar — azul) */
+.profile.is-selected { border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent); }
+.profile.is-selected .p-icon { background: var(--accent-blue-subtle); color: var(--accent-blue); }
 
 /* ---- componentes reutilizáveis ---- */
 /* toggle */

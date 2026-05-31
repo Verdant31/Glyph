@@ -26,7 +26,11 @@ public sealed class RemapService : IDisposable
     private IPhysicalController? _reader;
     private ViGEmVirtualPad? _pad;
     private SendInputSink? _sink;
-    private RemapEngine? _engine;
+    private volatile RemapEngine? _engine;   // trocavel ao vivo (lido pela thread de mouse)
+
+    // Perfil pedido pela UI pra trocar ao vivo. O loop consome (Interlocked) na
+    // proxima volta — toda mutacao do engine fica na thread do loop, sem corrida.
+    private Profile? _pendingProfile;
 
     public bool IsRunning => _running;
 
@@ -57,6 +61,11 @@ public sealed class RemapService : IDisposable
                 _reader.Open();                         // lanca se nao abrir/calibrar
 
                 _running = true;
+
+                // Resolucao de timer alta pra toda a sessao (mouse e troca de perfil).
+                HighResTimer.Begin();
+                _highRes = true;
+
                 _loopThread = new Thread(Loop)
                 {
                     IsBackground = true,
@@ -65,13 +74,12 @@ public sealed class RemapService : IDisposable
                 };
                 _loopThread.Start();
 
-                if (_engine.UsesMouse)
-                {
-                    HighResTimer.Begin();
-                    _highRes = true;
-                    _mouseThread = new Thread(MouseLoop) { IsBackground = true, Name = "mouse-emit" };
-                    _mouseThread.Start();
-                }
+                // Mouse roda sempre: se o perfil ativo nao usa mouse, EmitMouseStep
+                // e no-op. Manter a thread viva deixa a troca de perfil ao vivo
+                // (SwapProfile) funcionar sem mexer em ciclo de vida de thread no
+                // hot path — inclusive perfil-sem-mouse -> perfil-com-mouse.
+                _mouseThread = new Thread(MouseLoop) { IsBackground = true, Name = "mouse-emit" };
+                _mouseThread.Start();
             }
             catch
             {
@@ -79,6 +87,14 @@ public sealed class RemapService : IDisposable
                 throw;
             }
         }
+    }
+
+    /// <summary>Troca o perfil ativo ao vivo, sem reabrir reader/pad/HidHide. O loop
+    /// aplica na proxima volta. No-op se nao estiver rodando.</summary>
+    public void SwapProfile(Profile profile)
+    {
+        if (!_running) return;
+        Interlocked.Exchange(ref _pendingProfile, profile);
     }
 
     // read -> engine -> saida. Em estagnacao (DS4 agarrado/desconectado), solta
@@ -89,6 +105,17 @@ public sealed class RemapService : IDisposable
         bool released = false;
         while (_running)
         {
+            // Troca de perfil pedida pela UI: aplica aqui (na thread do loop) pra
+            // nao correr com o edge-detection. Solta o que estava preso no perfil
+            // antigo antes de trocar — senao a tecla fica grudada.
+            var pending = Interlocked.Exchange(ref _pendingProfile, null);
+            if (pending != null)
+            {
+                _engine!.ReleaseAllHeld(_sink!);
+                _engine.StopMouse();
+                _engine = new RemapEngine(pending);
+            }
+
             if (_reader!.TryReadState(out var state))
             {
                 sinceGood.Restart();
@@ -142,6 +169,7 @@ public sealed class RemapService : IDisposable
         try { _guard?.Dispose(); } catch { }   // restaura o HidHide
 
         _engine = null;
+        _pendingProfile = null;
         _pad = null;
         _reader = null;
         _sink = null;
