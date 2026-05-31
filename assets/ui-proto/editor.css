@@ -5,6 +5,12 @@
 .breadcrumb a:hover { color: var(--text-primary); }
 .editor-title { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: var(--sp-2); margin: 0; }
 .editor-title svg { width: 18px; height: 18px; color: var(--text-tertiary); }
+/* nome editavel (vira o titulo) */
+.editor-name { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary);
+  background: transparent; border: 0; outline: 0; border-bottom: 1px solid transparent;
+  padding: 2px 0; width: 100%; max-width: 420px; font-family: inherit; }
+.editor-name:hover { border-bottom-color: var(--border-subtle); }
+.editor-name:focus { border-bottom-color: var(--accent-blue); }
 .save-state { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-tertiary); }
 .save-state .dot { width: 6px; height: 6px; border-radius: var(--r-full); background: var(--success); }
 
@@ -44,6 +50,21 @@
 .segmented button { flex: 1; border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-weight: 500; font-size: 13px; padding: 7px 4px; border-radius: 7px; cursor: pointer; }
 .segmented button:hover { color: var(--text-primary); }
 .segmented button.on { background: var(--accent-blue); color: var(--on-blue); font-weight: 600; }
+
+/* grade de opcoes (saidas de botao / mouse) */
+.opt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.opt { border: 1px solid var(--border-default); background: var(--surface-1); color: var(--text-secondary);
+  border-radius: var(--r-md); padding: 9px 6px; font: inherit; font-size: 13px; font-weight: 500;
+  cursor: pointer; text-align: center; }
+.opt:hover { border-color: var(--accent-blue); color: var(--text-primary); }
+.opt.on { background: var(--accent-blue); border-color: var(--accent-blue); color: var(--on-blue); font-weight: 600; }
+
+/* captura de tecla */
+.keycap { width: 100%; padding: 14px; border: 1px dashed var(--border-default); background: var(--surface-1);
+  border-radius: var(--r-md); color: var(--text-secondary); font: inherit; font-size: 14px; cursor: pointer; text-align: center; }
+.keycap:hover { border-color: var(--accent-blue); color: var(--text-primary); }
+.keycap.capturing { border-color: var(--accent-coral); color: var(--accent-coral); border-style: solid; }
+.keycap .cur { font-family: var(--font-mono); color: var(--text-primary); font-weight: 600; }
 
 /* cluster de teclas WASD */
 .keycluster { display: grid; grid-template-columns: repeat(3, 48px); grid-auto-rows: 40px; gap: 6px; justify-content: center; }

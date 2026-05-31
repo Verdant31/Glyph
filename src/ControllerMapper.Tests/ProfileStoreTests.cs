@@ -98,6 +98,45 @@ public class ProfileStoreTests
         Assert.Empty(entries);
     }
 
+    [Fact]
+    public void Save_then_Find_round_trips()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            ProfileStore.Save(dir, "swap", """{ "name": "Swap", "buttons": { "Cross": "B" } }""");
+            var p = ProfileStore.Find(dir, "swap");
+            Assert.Equal("Swap", p.Name);
+            Assert.Equal("B", p.ResolveButton("Cross"));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void Save_rejects_invalid_json()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            Assert.ThrowsAny<Exception>(() => ProfileStore.Save(dir, "bad", "{ not json"));
+            Assert.False(File.Exists(Path.Combine(dir, "bad.json"))); // nada gravado
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void NewId_avoids_collisions()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            Assert.Equal("novo-perfil", ProfileStore.NewId(dir, "Novo perfil"));
+            File.WriteAllText(Path.Combine(dir, "novo-perfil.json"), "{}");
+            Assert.Equal("novo-perfil-2", ProfileStore.NewId(dir, "Novo perfil"));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
     private static string NewTempDir()
     {
         var dir = Path.Combine(Path.GetTempPath(), "glyph-tests-" + Guid.NewGuid().ToString("N"));

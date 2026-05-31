@@ -46,6 +46,9 @@ public partial class MainWindow : Window
     // que o SwapProfile aplica ao vivo. Comeca no "default" (fallback).
     private string _selectedId = "default";
 
+    // Perfil aberto no editor (id = nome do arquivo). Setado ao navegar pro editor.
+    private string? _editingId;
+
     private static string ProfilesDir => Path.Combine(AppContext.BaseDirectory, "profiles");
 
     public MainWindow()
@@ -117,11 +120,34 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Abre o editor pra um perfil existente (clique no menu da lista).
+        if (msg is not null && msg.StartsWith("editor:open:"))
+        {
+            _editingId = msg["editor:open:".Length..];
+            Navigate("editor.html");
+            return;
+        }
+
+        // Grava o perfil editado (JSON vindo do editor). Valida antes de gravar.
+        if (msg is not null && msg.StartsWith("editor:save:"))
+        {
+            SaveEditor(msg["editor:save:".Length..]);
+            return;
+        }
+
         switch (msg)
         {
             case "ui-ready":
                 // A UI montou (glyph.js) e pediu o estado inicial.
                 PushState();
+                break;
+            case "editor:new":
+                // "Novo perfil": cria um arquivo minimo e abre no editor.
+                NewProfile();
+                break;
+            case "editor:ready":
+                // O editor montou e pediu o perfil pra carregar.
+                PushEditorProfile();
                 break;
             case "drag":
                 // DragMove() do WPF falha porque o WebView2 captura o mouse no HWND
@@ -246,6 +272,52 @@ public partial class MainWindow : Window
         p is null ? "Perfil ativo"
         : string.Equals(p.Name, "default", StringComparison.OrdinalIgnoreCase) ? "Padrão"
         : p.Name;
+
+    // Navega a WebView pra outra pagina do proto (mesma origem virtual glyph.app).
+    private void Navigate(string page) => Web.Source = new Uri("https://glyph.app/" + page);
+
+    // "Novo perfil": grava um perfil minimo num id livre e abre no editor.
+    private void NewProfile()
+    {
+        try
+        {
+            var id = ProfileStore.NewId(ProfilesDir, "novo-perfil");
+            ProfileStore.Save(ProfilesDir, id, "{\n  \"name\": \"Novo perfil\",\n  \"description\": \"\"\n}\n");
+            _editingId = id;
+            Navigate("editor.html");
+        }
+        catch (Exception ex) { SetTitlebar("Glyph — erro: " + ex.Message); }
+    }
+
+    // Empurra o perfil em edicao pro editor (window.glyphEditor.load). O texto do
+    // arquivo ja e um literal de objeto valido em JS, entao vai direto como objeto.
+    private void PushEditorProfile()
+    {
+        var core = Web.CoreWebView2;
+        if (core == null || _editingId == null) return;
+        string json;
+        try { json = File.ReadAllText(Path.Combine(ProfilesDir, _editingId + ".json")); }
+        catch { json = "{}"; }
+        string idJson = System.Text.Json.JsonSerializer.Serialize(_editingId);
+        _ = core.ExecuteScriptAsync($"window.glyphEditor&&window.glyphEditor.load({json},{idJson})");
+    }
+
+    // Grava o JSON editado no perfil em edicao e avisa o editor (ok/erro).
+    private void SaveEditor(string json)
+    {
+        var core = Web.CoreWebView2;
+        if (_editingId == null) return;
+        try
+        {
+            ProfileStore.Save(ProfilesDir, _editingId, json);
+            _ = core?.ExecuteScriptAsync("window.glyphEditor&&window.glyphEditor.saved()");
+        }
+        catch (Exception ex)
+        {
+            string m = System.Text.Json.JsonSerializer.Serialize(ex.Message);
+            _ = core?.ExecuteScriptAsync($"window.glyphEditor&&window.glyphEditor.error({m})");
+        }
+    }
 
     // Sonda de leitura: so loga PhysicalState pra conferir a decodificacao, sem
     // esconder/virtual. F10 = XInput; F11 = DInput (8BitDo modo D).

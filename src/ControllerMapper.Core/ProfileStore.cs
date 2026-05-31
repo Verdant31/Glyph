@@ -38,4 +38,38 @@ public static class ProfileStore
     /// <summary>Carrega um perfil pelo id (nome do arquivo). Lanca se nao existir.</summary>
     public static Profile Find(string dir, string id) =>
         Profile.Load(Path.Combine(dir, id + ".json"));
+
+    /// <summary>Grava o JSON do perfil em &lt;dir&gt;/&lt;id&gt;.json. Valida antes
+    /// (lanca se o JSON nao for um perfil valido) pra nunca gravar lixo.</summary>
+    public static void Save(string dir, string id, string json)
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("id vazio", nameof(id));
+        Profile.Parse(json); // valida; lanca em JSON invalido
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, id + ".json"), json);
+    }
+
+    /// <summary>Gera um id de arquivo livre a partir de um nome (slug + sufixo se colidir).</summary>
+    public static string NewId(string dir, string baseName = "novo-perfil")
+    {
+        string slug = Slug(baseName);
+        if (slug.Length == 0) slug = "perfil";
+        string id = slug;
+        for (int n = 2; File.Exists(Path.Combine(dir, id + ".json")); n++)
+            id = slug + "-" + n;
+        return id;
+    }
+
+    // nome -> slug minusculo ascii com hifens (ex.: "Novo perfil" -> "novo-perfil").
+    private static string Slug(string s)
+    {
+        var sb = new System.Text.StringBuilder(s.Length);
+        bool dash = false;
+        foreach (char c in s.ToLowerInvariant())
+        {
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) { sb.Append(c); dash = false; }
+            else if (!dash && sb.Length > 0) { sb.Append('-'); dash = true; }
+        }
+        return sb.ToString().Trim('-');
+    }
 }
