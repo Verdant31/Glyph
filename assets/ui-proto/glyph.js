@@ -169,6 +169,9 @@
     var CTRL_TO_DS4 = { a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', l1: 'L1', r1: 'R1' };
     function ds4Of(ctrl) { return CTRL_TO_DS4[ctrl]; }
 
+    // stick -> seus dois eixos no schema do perfil (X, Y)
+    var STICK_AXES = { ls: ['LeftStickX', 'LeftStickY'], rs: ['RightStickX', 'RightStickY'] };
+
     var META = {
       a: { t: 'Botão A', s: 'Botão de ação' }, b: { t: 'Botão B', s: 'Botão de ação' },
       x: { t: 'Botão X', s: 'Botão de ação' }, y: { t: 'Botão Y', s: 'Botão de ação' },
@@ -218,11 +221,16 @@
       markDirty(); refreshPad(); renderInspector();
     }
 
+    function ctrlMapped(c) {
+      if (STICK_AXES[c]) return !!(axisOf(STICK_AXES[c][0]) || axisOf(STICK_AXES[c][1]));
+      var d = ds4Of(c);
+      return !!(d && work.buttons && work.buttons[d] != null);
+    }
     function refreshPad() {
       if (!svg) return;
       svg.querySelectorAll('.pad-ctrl').forEach(function (p) {
-        var c = p.getAttribute('data-ctrl'); var d = ds4Of(c);
-        p.classList.toggle('c-mapped', !!(d && work.buttons && work.buttons[d] != null));
+        var c = p.getAttribute('data-ctrl');
+        p.classList.toggle('c-mapped', ctrlMapped(c));
         p.classList.toggle('c-sel', c === selectedCtrl);
       });
     }
@@ -301,14 +309,149 @@
       return null;
     }
 
+    // ===== eixos (sticks) =====
+    function axisOf(name) { return (work.axes && work.axes[name]) || null; }
+    function isEmptyAxis(t) {
+      return !t || (!t.invert && (t.scale == null || t.scale === 1) && !t.mouse && !t.keyNeg && !t.keyPos);
+    }
+    function writeAxis(name, t) {
+      if (!work.axes) work.axes = {};
+      if (isEmptyAxis(t)) delete work.axes[name]; else work.axes[name] = t;
+    }
+    function stickMode(ctrl) {
+      if (viewMode === 'mouse' || viewMode === 'keys') return viewMode;  // aba forcada (ainda sem valor)
+      var ax = STICK_AXES[ctrl], tX = axisOf(ax[0]) || {}, tY = axisOf(ax[1]) || {};
+      if (tX.keyNeg || tX.keyPos || tY.keyNeg || tY.keyPos) return 'keys';
+      if (tX.mouse || tY.mouse) return 'mouse';
+      return 'stick';
+    }
+    function setStickMode(ctrl, mode) {
+      var ax = STICK_AXES[ctrl], invY = (axisOf(ax[1]) || {}).invert || false;
+      if (mode === 'stick') { viewMode = null; writeAxis(ax[0], {}); writeAxis(ax[1], invY ? { invert: true } : {}); }
+      else if (mode === 'mouse') {
+        viewMode = null;
+        writeAxis(ax[0], { mouse: 'x', sensitivity: 1200 });
+        writeAxis(ax[1], invY ? { mouse: 'y', sensitivity: 1200, invert: true } : { mouse: 'y', sensitivity: 1200 });
+      } else {
+        // Teclas: NAO preenche WASD. Entra no cluster vazio e o usuario adiciona
+        // uma tecla por vez. So limpa mouse/keys antigos, preservando o invert.
+        viewMode = 'keys';
+        writeAxis(ax[0], {}); writeAxis(ax[1], invY ? { invert: true } : {});
+      }
+      markDirty(); refreshPad(); renderInspector();
+    }
+    function setAxisInvert(name, on) {
+      var t = axisOf(name) || {}; if (on) t.invert = true; else delete t.invert;
+      writeAxis(name, t); markDirty(); refreshPad(); renderInspector();
+    }
+
+    // builders sobre os componentes do editor.css (.toggle / .slider / .keycluster)
+    function toggleRow(text, on, onChange) {
+      var row = mk('div', 'tog-row'); row.appendChild(mk('span', null, text));
+      var tog = mk('div', on ? 'toggle on' : 'toggle');
+      tog.addEventListener('click', function () { onChange(!tog.classList.contains('on')); });
+      row.appendChild(tog); return row;
+    }
+    function sliderField(label, min, max, value, fmt, onInput) {
+      var fld = mk('div', 'field');
+      var row = mk('div', 'slider-row');
+      var lab = mk('label', null, label); lab.style.cssText = 'font-size:12px;font-weight:600;color:var(--text-secondary)';
+      row.appendChild(lab); row.appendChild(mk('span', 'slider-val', fmt(value))); fld.appendChild(row);
+      var val = row.lastChild;
+      var hit = mk('div'); hit.style.cssText = 'padding:8px 0;cursor:pointer;touch-action:none';
+      var sl = mk('div', 'slider'), fill = mk('div', 'fill'), knob = mk('div', 'knob');
+      sl.appendChild(fill); sl.appendChild(knob); hit.appendChild(sl); fld.appendChild(hit);
+      function paint(v) { var p = (v - min) / (max - min) * 100; fill.style.width = p + '%'; knob.style.left = p + '%'; val.textContent = fmt(v); }
+      paint(value);
+      function pick(e) { var r = sl.getBoundingClientRect(); var p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); var v = min + p * (max - min); paint(v); onInput(v); }
+      hit.addEventListener('pointerdown', function (e) {
+        hit.setPointerCapture(e.pointerId); pick(e);
+        function mv(ev) { pick(ev); }
+        function up() { hit.removeEventListener('pointermove', mv); hit.removeEventListener('pointerup', up); }
+        hit.addEventListener('pointermove', mv); hit.addEventListener('pointerup', up);
+      });
+      return fld;
+    }
+    function keyBtn(up, cur, onSet) {
+      var k = mk('div', 'key' + (up ? ' up' : ''), cur || '·');
+      if (!cur) k.classList.add('empty');
+      k.addEventListener('click', function () {
+        k.textContent = '…'; k.classList.remove('empty');
+        function onKey(e) { e.preventDefault(); document.removeEventListener('keydown', onKey, true); var n = keyName(e); if (n) onSet(n); else renderInspector(); }
+        document.addEventListener('keydown', onKey, true);
+      });
+      return k;
+    }
+    function setAxisKey(name, field, k) { var t = axisOf(name) || {}; t[field] = k; writeAxis(name, t); markDirty(); renderInspector(); }
+
+    function renderStickInspector(ctrl) {
+      var body = $('#inspBody'), ax = STICK_AXES[ctrl], mode = stickMode(ctrl);
+
+      var fld = mk('div', 'field'); fld.appendChild(mk('label', null, 'O que ele faz'));
+      var seg = mk('div', 'segmented');
+      [['stick', 'Stick'], ['mouse', 'Mouse'], ['keys', 'Teclas']].forEach(function (m) {
+        var b = mk('button', m[0] === mode ? 'on' : null, m[1]);
+        b.addEventListener('click', function () { setStickMode(ctrl, m[0]); });
+        seg.appendChild(b);
+      });
+      fld.appendChild(seg); body.appendChild(fld);
+
+      if (mode === 'stick') {
+        var tY = axisOf(ax[1]) || {}, tX = axisOf(ax[0]) || {};
+        var f = mk('div', 'field'); f.appendChild(mk('label', null, 'Ajustes'));
+        f.appendChild(toggleRow('Inverter eixo Y (mira)', !!tY.invert, function (on) { setAxisInvert(ax[1], on); }));
+        f.appendChild(toggleRow('Inverter eixo X', !!tX.invert, function (on) { setAxisInvert(ax[0], on); }));
+        body.appendChild(f);
+        body.appendChild(hint('O stick continua como stick no jogo. Inverter o Y é o clássico de mira.'));
+      } else if (mode === 'mouse') {
+        var ty = axisOf(ax[1]) || {}, tx = axisOf(ax[0]) || {};
+        var sens = ty.sensitivity || tx.sensitivity || 1200;
+        body.appendChild(sliderField('Sensibilidade', 200, 4000, sens, function (v) { return Math.round(v) + ' px/s'; }, function (v) {
+          var sv = Math.round(v);
+          var nx = axisOf(ax[0]) || {}; nx.mouse = 'x'; nx.sensitivity = sv; writeAxis(ax[0], nx);
+          var ny = axisOf(ax[1]) || {}; ny.mouse = 'y'; ny.sensitivity = sv; writeAxis(ax[1], ny);
+          markDirty();
+        }));
+        var f2 = mk('div', 'field');
+        f2.appendChild(toggleRow('Inverter Y', !!ty.invert, function (on) {
+          var t = axisOf(ax[1]) || {}; t.mouse = 'y'; if (on) t.invert = true; else delete t.invert; writeAxis(ax[1], t); markDirty(); renderInspector();
+        }));
+        body.appendChild(f2);
+        body.appendChild(hint('O stick vira movimento do mouse — pra mirar com o controle em jogos de mouse/teclado.'));
+      } else {
+        var f3 = mk('div', 'field'); f3.appendChild(mk('label', null, 'Teclas (clique e pressione)'));
+        var cl = mk('div', 'keycluster');
+        var kx = axisOf(ax[0]) || {}, ky = axisOf(ax[1]) || {};
+        cl.appendChild(keyBtn(true, ky.keyNeg, function (k) { setAxisKey(ax[1], 'keyNeg', k); }));
+        cl.appendChild(keyBtn(false, kx.keyNeg, function (k) { setAxisKey(ax[0], 'keyNeg', k); }));
+        cl.appendChild(keyBtn(false, ky.keyPos, function (k) { setAxisKey(ax[1], 'keyPos', k); }));
+        cl.appendChild(keyBtn(false, kx.keyPos, function (k) { setAxisKey(ax[0], 'keyPos', k); }));
+        f3.appendChild(cl); body.appendChild(f3);
+        var thr = (axisOf(ax[0]) || {}).threshold || 0.5;
+        body.appendChild(sliderField('Zona morta', 0.1, 0.9, thr, function (v) { return v.toFixed(2); }, function (v) {
+          var tv = Math.round(v * 100) / 100;
+          var nx = axisOf(ax[0]) || {}; nx.threshold = tv; writeAxis(ax[0], nx);
+          var ny = axisOf(ax[1]) || {}; ny.threshold = tv; writeAxis(ax[1], ny);
+          markDirty();
+        }));
+        body.appendChild(hint('Vira 4 teclas (estilo WASD). A zona morta é o quanto inclinar até acionar.'));
+      }
+    }
+
+    function renderTriggerInspector() {
+      $('#inspBody').appendChild(hint('Os gatilhos L2/R2 vão direto pros gatilhos do controle virtual (L2→LT, R2→RT). Remapear gatilho entra numa próxima versão.'));
+    }
+
     function renderInspector() {
       var body = $('#inspBody'); if (!body) return;
       body.innerHTML = '';
 
       var ctrl = selectedCtrl;
-      if (!ctrl) { body.appendChild(hint('Toque num botão do controle pra mapear.')); return; }
+      if (!ctrl) { body.appendChild(hint('Toque num controle pra mapear.')); return; }
+      if (STICK_AXES[ctrl]) { renderStickInspector(ctrl); return; }
+      if (ctrl === 'l2' || ctrl === 'r2') { renderTriggerInspector(); return; }
       if (!ds4Of(ctrl)) {
-        body.appendChild(hint('Edição de stick, gatilho e D-pad vem a seguir. Por enquanto dá pra mapear os botões A, B, X, Y, L1 e R1.'));
+        body.appendChild(hint('Edição do D-pad vem a seguir. Por enquanto: A, B, X, Y, L1, R1 e os sticks.'));
         return;
       }
 

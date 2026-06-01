@@ -311,6 +311,16 @@ public partial class MainWindow : Window
         {
             ProfileStore.Save(ProfilesDir, _editingId, json);
             _ = core?.ExecuteScriptAsync("window.glyphEditor&&window.glyphEditor.saved()");
+
+            // Se o perfil salvo e o que esta ATIVO agora, recarrega ao vivo (sem
+            // pausar) — mesmo mecanismo da troca de perfil; o loop aplica na proxima volta.
+            if (_remap.IsRunning && string.Equals(_editingId, _activeId, StringComparison.OrdinalIgnoreCase))
+            {
+                var profile = ProfileStore.Find(ProfilesDir, _editingId);
+                _remap.SwapProfile(profile);
+                _activeProfile = profile;
+                PushState();
+            }
         }
         catch (Exception ex)
         {

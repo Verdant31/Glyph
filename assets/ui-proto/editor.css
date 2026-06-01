@@ -50,6 +50,8 @@
 
 .field { margin-bottom: var(--sp-6); }
 .field > label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: var(--sp-3); }
+/* linha de toggle (inverter eixo etc.) */
+.tog-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: 13px; color: var(--text-secondary); margin-bottom: var(--sp-3); }
 
 .segmented { display: flex; background: var(--surface-1); border: 1px solid var(--border-default); border-radius: var(--r-md); padding: 3px; gap: 3px; }
 .segmented button { flex: 1; border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-weight: 500; font-size: 13px; padding: 7px 4px; border-radius: 7px; cursor: pointer; }
