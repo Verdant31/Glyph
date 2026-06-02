@@ -38,7 +38,19 @@ public sealed class RemapService : IDisposable
     private volatile int _liveButtons;
     private float _liveLx, _liveLy, _liveRx, _liveRy, _liveLt, _liveRt;
 
+    // Verdadeiro quando a leitura estagnou (controle parou de responder por >= StallMs).
+    // Causa tipica: Steam Input agarrando o DS4, ou o controle desconectado/sem bateria.
+    private volatile bool _stalled;
+
     public bool IsRunning => _running;
+
+    /// <summary>Disparado (na thread do loop) quando a leitura estagna (true) ou volta
+    /// a responder (false). Edge-triggered — so nas transicoes. O assinante deve
+    /// marshalar pra UI; excecoes do assinante nao derrubam o loop.</summary>
+    public event Action<bool>? StallChanged;
+
+    /// <summary>True enquanto o controle esta sem responder (ver <see cref="StallChanged"/>).</summary>
+    public bool IsStalled => _stalled;
 
     /// <summary>Mascara de <see cref="PhysicalButtons"/> pressionados agora (0 se parado/sem leitura).</summary>
     public int LiveButtons => _liveButtons;
@@ -133,6 +145,7 @@ public sealed class RemapService : IDisposable
             {
                 sinceGood.Restart();
                 released = false;
+                if (_stalled) { _stalled = false; RaiseStall(false); }   // voltou a responder
                 _engine!.Process(state, _pad!, _sink!);
                 PublishLive(state);
             }
@@ -141,9 +154,17 @@ public sealed class RemapService : IDisposable
                 _engine!.ReleaseAllHeld(_sink!);
                 _engine.StopMouse();
                 released = true;
+                _stalled = true; RaiseStall(true);                       // parou de responder
                 ClearLive();
             }
         }
+    }
+
+    // Notifica a transicao de estagnacao. Isolado em try/catch: um assinante com
+    // problema nunca derruba o loop de remap.
+    private void RaiseStall(bool stalled)
+    {
+        try { StallChanged?.Invoke(stalled); } catch { }
     }
 
     private void PublishLive(in PhysicalState s)
@@ -192,6 +213,7 @@ public sealed class RemapService : IDisposable
     private void CleanupLocked()
     {
         ClearLive();
+        if (_stalled) { _stalled = false; RaiseStall(false); }   // parou estagnado: limpa o aviso na UI
         if (_highRes) { try { HighResTimer.End(); } catch { } _highRes = false; }
         try { if (_engine != null && _sink != null) _engine.ReleaseAllHeld(_sink); } catch { }
         try { _pad?.Dispose(); } catch { }

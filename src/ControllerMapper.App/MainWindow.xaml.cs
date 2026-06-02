@@ -133,6 +133,9 @@ public partial class MainWindow : Window
         _liveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _liveTimer.Tick += (_, _) => PushLive();
 
+        // Aviso de estagnacao (controle parou de responder — tipicamente Steam Input).
+        _remap.StallChanged += OnStallChanged;
+
         Web.Source = new Uri("https://glyph.app/index.html");
     }
 
@@ -640,6 +643,59 @@ public partial class MainWindow : Window
         _ = core.ExecuteScriptAsync(
             $"(function(){{var t=document.querySelector('.tb-title');if(t)t.textContent={js};}})()");
     }
+
+    // Estagnacao do controle (RemapService, thread do loop) -> UI. Marshala pra UI.
+    private void OnStallChanged(bool stalled) =>
+        Dispatcher.InvokeAsync(() => ShowStallWarning(stalled));
+
+    // Banner no topo da UI quando o controle para de responder (tipicamente Steam
+    // Input agarrando o DS4). Se a janela esta escondida na bandeja, solta um balao
+    // tambem — o usuario nao veria o banner. Edge-triggered, entao nao spamma.
+    private void ShowStallWarning(bool stalled)
+    {
+        var core = Web.CoreWebView2;
+        if (core == null) return;
+        if (stalled)
+        {
+            _ = core.ExecuteScriptAsync(StallBannerScript);
+            if (!IsVisible)
+                _tray?.ShowBalloon("O controle parou de responder",
+                    "O Steam Input pode estar com ele. Desligue \"Compatibilidade com controles PlayStation\" no Steam, ou reconecte o controle.");
+        }
+        else
+        {
+            _ = core.ExecuteScriptAsync(
+                "(function(){var e=document.getElementById('glyph-stall');if(e)e.remove();})()");
+        }
+    }
+
+    // Banner coral dispensavel (id unico, re-injetavel). Tokens var(--...) do design system.
+    private const string StallBannerScript = """
+        (function () {
+          var ID = 'glyph-stall';
+          var old = document.getElementById(ID); if (old) old.remove();
+          if (!document.getElementById('glyph-modal-style')) {
+            var st = document.createElement('style'); st.id = 'glyph-modal-style';
+            st.textContent = '@keyframes glyphFade{from{opacity:0}to{opacity:1}}';
+            (document.head || document.documentElement).appendChild(st);
+          }
+          var b = document.createElement('div'); b.id = ID;
+          b.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483646;display:flex;align-items:flex-start;gap:10px;max-width:560px;padding:10px 12px 10px 14px;background:var(--surface-1);border:1px solid var(--accent-coral);border-left-width:3px;border-radius:var(--r-md);box-shadow:var(--shadow-overlay);font-family:var(--font-ui);animation:glyphFade .15s ease-out';
+          var ic = document.createElement('span'); ic.style.cssText = 'flex:0 0 auto;display:flex;margin-top:1px';
+          ic.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-coral)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+          var tx = document.createElement('div'); tx.style.cssText = 'font-size:13px;line-height:18px;color:var(--text-secondary)';
+          var h = document.createElement('div'); h.textContent = 'O controle parou de responder';
+          h.style.cssText = 'font-weight:600;color:var(--text-primary);margin-bottom:1px';
+          var p = document.createElement('div');
+          p.textContent = 'O Steam Input pode estar com ele — desligue "Compatibilidade com controles PlayStation" no Steam (Config → Controle), ou reconecte o controle.';
+          tx.appendChild(h); tx.appendChild(p);
+          var x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Dispensar');
+          x.style.cssText = 'flex:0 0 auto;font:inherit;font-size:16px;line-height:1;color:var(--text-tertiary);background:transparent;border:0;cursor:pointer;padding:2px 4px';
+          x.onclick = function () { b.remove(); };
+          b.appendChild(ic); b.appendChild(tx); b.appendChild(x);
+          document.body.appendChild(b);
+        })();
+        """;
 
     // Modal explicativo (com ilustracao) seguindo o design system. Orienta o usuario
     // ao modo DInput quando detecta XInput. Copy menos tecnica + ilustracao line-art.
