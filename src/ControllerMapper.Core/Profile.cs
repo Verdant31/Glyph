@@ -26,10 +26,18 @@ public sealed class Profile
 
     /// <summary>
     /// Rotulos de jogos a que este perfil se aplica (ex.: "CS2", "Hero Siege"),
-    /// so pra exibir na lista. O casamento real por executavel (auto-troca de
-    /// perfil) e da Fase 2 e entra como campo proprio depois.
+    /// so pra exibir na lista. Quem dispara a auto-troca por executavel e o
+    /// <see cref="MatchExes"/> — este campo e puramente cosmetico.
     /// </summary>
     public List<string>? Games { get; set; }
+
+    /// <summary>
+    /// Executaveis (nome do processo, ex.: "cs2.exe") que disparam a troca
+    /// automatica pra este perfil quando o jogo abre. Vazio/ausente = so selecao
+    /// manual. Distinto de <see cref="Games"/> (rotulo de exibicao). O casamento
+    /// e case-insensitive e a normalizacao (sufixo .exe) fica no <c>AutoProfileSwitcher</c>.
+    /// </summary>
+    public List<string>? MatchExes { get; set; }
 
     public Dictionary<string, string>? Buttons { get; set; }
     public Dictionary<string, AxisTransform>? Axes { get; set; }

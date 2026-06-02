@@ -644,6 +644,7 @@
       var out = { name: work.name || '' };
       if (work.description != null) out.description = work.description;
       if (work.games && work.games.length) out.games = work.games;
+      if (work.matchExes && work.matchExes.length) out.matchExes = work.matchExes;
       if (work.buttons && Object.keys(work.buttons).length) out.buttons = work.buttons;
       if (work.axes && Object.keys(work.axes).length) out.axes = work.axes;
       return JSON.stringify(out);
@@ -685,6 +686,38 @@
       gamesEl.appendChild(add);
     }
 
+    // executaveis que disparam a auto-troca (matchExes): chips removiveis + input.
+    // Quando um deles abre e o remap esta ativo, o Glyph troca pra este perfil sozinho.
+    // O casamento (case-insensitive, sufixo .exe opcional) e feito no engine; aqui so
+    // guardamos o texto digitado.
+    var exesEl = document.getElementById('editorExes');
+    function renderExes() {
+      if (!exesEl) return;
+      exesEl.innerHTML = '';
+      (work.matchExes || []).forEach(function (g, i) {
+        var chip = mk('span', 'game-chip', g);
+        var x = mk('button', null, '×'); x.title = 'Remover'; x.setAttribute('aria-label', 'Remover ' + g);
+        x.addEventListener('click', function () {
+          work.matchExes.splice(i, 1);
+          if (!work.matchExes.length) delete work.matchExes;
+          markDirty(); renderExes();
+        });
+        chip.appendChild(x); exesEl.appendChild(chip);
+      });
+      var add = mk('input', 'game-add'); add.placeholder = '+ programa.exe'; add.setAttribute('aria-label', 'Adicionar executável');
+      add.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        var v = add.value.trim();
+        if (!v) return;
+        if (!work.matchExes) work.matchExes = [];
+        if (!work.matchExes.some(function (g) { return g.toLowerCase() === v.toLowerCase(); })) { work.matchExes.push(v); markDirty(); }
+        renderExes();
+        var ni = exesEl.querySelector('.game-add'); if (ni) ni.focus();
+      });
+      exesEl.appendChild(add);
+    }
+
     var saveBtn = document.getElementById('editorSave');
     if (saveBtn) saveBtn.addEventListener('click', function () { post('editor:save:' + serialize()); });
 
@@ -722,12 +755,14 @@
           name: profile.name || '',
           description: profile.description,
           games: profile.games,
+          matchExes: profile.matchExes,
           buttons: profile.buttons || {},
           axes: profile.axes
         };
         if (nameInput) nameInput.value = work.name;
         if (descInput) descInput.value = work.description || '';
         renderGames();
+        renderExes();
         selectedCtrl = null;
         setText($('.insp-title'), 'Editar mapeamento');
         setText($('#inspSub'), 'Toque num botão do controle');
@@ -747,6 +782,7 @@
 
     loadPad().then(function () {
       renderGames();
+      renderExes();
       renderInspector();
       post('editor:ready');  // agora o C# pode chamar load()
     });

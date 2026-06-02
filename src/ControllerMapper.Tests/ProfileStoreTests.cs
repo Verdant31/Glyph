@@ -38,6 +38,20 @@ public class ProfileTests
         var p = Profile.Parse("""{ "name": "x", "games": ["CS2", "Hero Siege"] }""");
         Assert.Equal(new[] { "CS2", "Hero Siege" }, p.Games);
     }
+
+    [Fact]
+    public void MatchExes_parsed_when_present()
+    {
+        var p = Profile.Parse("""{ "name": "x", "matchExes": ["cs2.exe", "valorant.exe"] }""");
+        Assert.Equal(new[] { "cs2.exe", "valorant.exe" }, p.MatchExes);
+    }
+
+    [Fact]
+    public void MatchExes_null_when_absent()
+    {
+        var p = Profile.Parse("""{ "name": "x" }""");
+        Assert.Null(p.MatchExes);
+    }
 }
 
 public class ProfileStoreTests

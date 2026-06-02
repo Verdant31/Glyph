@@ -29,6 +29,11 @@
   font: inherit; font-size: 12px; padding: 3px 10px; border-radius: var(--r-full); width: 108px; outline: 0; }
 .game-add::placeholder { color: var(--text-tertiary); }
 .game-add:focus { border-style: solid; border-color: var(--accent-blue); }
+/* executaveis que disparam a auto-troca (matchExes) — rotulo + chips funcionais */
+.editor-exes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; max-width: 520px; }
+.editor-exes .editor-games { margin-top: 0; }
+.exes-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
+.exes-label svg { width: 13px; height: 13px; color: var(--success); }
 .save-state { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-tertiary); }
 .save-state .dot { width: 6px; height: 6px; border-radius: var(--r-full); background: var(--success); }
 

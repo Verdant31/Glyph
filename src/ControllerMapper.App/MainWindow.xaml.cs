@@ -62,6 +62,13 @@ public partial class MainWindow : Window
     private bool _editorLive;
     private DispatcherTimer? _liveTimer;
 
+    // Auto-troca de perfil por jogo: observa (via WMI) os executaveis declarados
+    // nos perfis (matchExes) e troca o perfil ATIVO ao vivo conforme os jogos
+    // abrem/fecham. So roda enquanto o remap esta ativo (SwapProfile e no-op
+    // parado). A pilha LIFO mora no _switcher (Core, testavel).
+    private GameWatcher? _watcher;
+    private AutoProfileSwitcher? _switcher;
+
     private static string ProfilesDir => Path.Combine(AppContext.BaseDirectory, "profiles");
 
     public MainWindow()
@@ -213,6 +220,7 @@ public partial class MainWindow : Window
     {
         if (_remap.IsRunning)
         {
+            StopAutoDetect();
             await Task.Run(_remap.Stop);
             _active = null;
             _activeProfile = null;
@@ -235,10 +243,12 @@ public partial class MainWindow : Window
             _activeProfile = profile;
             _activeId = _selectedId;
             PushState();
+            StartAutoDetect();   // passa a observar jogos e trocar de perfil sozinho
             if (detected.Advice is not null) ShowXInputModal();
         }
         catch (Exception ex)
         {
+            StopAutoDetect();
             await Task.Run(_remap.Stop);
             _active = null;
             _activeProfile = null;
@@ -253,6 +263,77 @@ public partial class MainWindow : Window
     {
         _selectedId = id;
         if (!_remap.IsRunning) { PushState(); return; }
+        try
+        {
+            var profile = ProfileStore.Find(ProfilesDir, id);
+            _remap.SwapProfile(profile);
+            _activeProfile = profile;
+            _activeId = id;
+            PushState();
+        }
+        catch (Exception ex) { PushState(error: ex.Message); }
+    }
+
+    // Sobe o observador de jogos a partir dos matchExes de todos os perfis. Re-seeda
+    // a pilha com os jogos que ja estavam abertos. Idempotente (para o anterior). So
+    // segue se o remap continuar rodando depois dos awaits.
+    private async void StartAutoDetect()
+    {
+        StopAutoDetect();
+        var dir = ProfilesDir;
+        var entries = await Task.Run(() => ProfileStore.LoadAll(dir));
+        var switcher = new AutoProfileSwitcher(entries);
+        if (switcher.IsEmpty || !_remap.IsRunning) return;   // nenhum perfil pede auto-troca / parou no meio
+
+        var watcher = new GameWatcher(switcher.WatchedExes);
+        watcher.ProcessStarted += OnGameStarted;
+        watcher.ProcessStopped += OnGameStopped;
+        watcher.Start();
+
+        // Jogos da watchlist que ja estavam abertos quando ativamos.
+        var running = await Task.Run(() => watcher.ScanRunning().ToList());
+        if (!_remap.IsRunning)   // revalida apos o await: pode ter pausado no meio
+        {
+            watcher.ProcessStarted -= OnGameStarted;
+            watcher.ProcessStopped -= OnGameStopped;
+            watcher.Dispose();
+            return;
+        }
+
+        _switcher = switcher;
+        _watcher = watcher;
+        foreach (var exe in running) _switcher.OnStarted(exe);
+        ApplyAutoProfile();
+    }
+
+    // Para o observador e zera o switcher. Idempotente.
+    private void StopAutoDetect()
+    {
+        if (_watcher != null)
+        {
+            _watcher.ProcessStarted -= OnGameStarted;
+            _watcher.ProcessStopped -= OnGameStopped;
+            _watcher.Dispose();
+            _watcher = null;
+        }
+        _switcher = null;
+    }
+
+    // Eventos do WMI chegam numa thread de pool -> volta pra UI antes de tocar estado.
+    private void OnGameStarted(string exe) =>
+        Dispatcher.InvokeAsync(() => { _switcher?.OnStarted(exe); ApplyAutoProfile(); });
+
+    private void OnGameStopped(string exe) =>
+        Dispatcher.InvokeAsync(() => { _switcher?.OnStopped(exe); ApplyAutoProfile(); });
+
+    // Aplica o perfil que o switcher resolve (topo da pilha LIFO, ou _selectedId de
+    // fallback quando nenhum jogo observado esta aberto). So troca se mudou de fato
+    // e se o remap roda. Sempre na thread de UI.
+    private void ApplyAutoProfile()
+    {
+        if (!_remap.IsRunning || _switcher is null) return;
+        string id = _switcher.ActiveProfileId(_selectedId);
+        if (string.Equals(id, _activeId, StringComparison.OrdinalIgnoreCase)) return;
         try
         {
             var profile = ProfileStore.Find(ProfilesDir, id);
@@ -407,6 +488,7 @@ public partial class MainWindow : Window
             ProfileStore.Delete(ProfilesDir, id);
             if (string.Equals(_selectedId, id, StringComparison.OrdinalIgnoreCase)) _selectedId = "default";
             PushState();
+            if (_remap.IsRunning) StartAutoDetect();   // o perfil excluido pode estar na watchlist
         }
         catch (Exception ex) { PushState(error: ex.Message); }
     }
@@ -448,6 +530,9 @@ public partial class MainWindow : Window
                 _activeProfile = profile;
                 PushState();
             }
+
+            // matchExes do perfil pode ter mudado: reconstroi a watchlist ao vivo.
+            if (_remap.IsRunning) StartAutoDetect();
         }
         catch (Exception ex)
         {
@@ -577,6 +662,7 @@ public partial class MainWindow : Window
     {
         _editorLive = false;   // corta um preview que esteja subindo durante o fechamento
         _liveTimer?.Stop();
+        StopAutoDetect();
         _preview.Dispose();
         _remap.Dispose(); // garante HidHide restaurado e pad desconectado
         _probe.Dispose();
