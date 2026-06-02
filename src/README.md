@@ -1,13 +1,9 @@
-# src/ — Projeto REAL
+# src/ — Aplicativo
 
-Esta pasta é o **aplicativo de produção** do Controller Mapper. A POC fechou o go/no-go
-(ver [`../docs/POC_ROADMAP.md`](../docs/POC_ROADMAP.md)) e a stack foi decidida em
-[`../docs/adr/0001-stack-de-implementacao.md`](../docs/adr/0001-stack-de-implementacao.md):
-
-> **Engine C# / .NET 8 + UI = o protótipo HTML/CSS hospedado via WebView2, em processo único (tray).**
-
-Hoje a pasta ainda está vazia: o próximo passo é fazer o scaffold dos projetos abaixo e migrar
-o engine validado de [`../poc/`](../poc/) para `Core` / `Drivers`.
+Esta pasta é o **aplicativo de produção** do Controller Mapper, escrito em C# / .NET 8 com a
+UI HTML/CSS hospedada via WebView2, em processo único (tray). A decisão de stack e as
+alternativas rejeitadas estão em
+[`../docs/adr/0001-stack-de-implementacao.md`](../docs/adr/0001-stack-de-implementacao.md).
 
 ## Estrutura de projetos
 
@@ -33,11 +29,11 @@ src/
   conversam in-process (`PostWebMessage` / `WebMessageReceived`), sem IPC. A janela é *frameless* e
   reusa o protótipo HTML/CSS de [`../assets/ui-proto/`](../assets/ui-proto/) — inclusive a titlebar custom.
 
-## POC vs. REAL
+## Sobre a `poc/`
 
-Tudo em [`../poc/`](../poc/) é validação que pode ser descartada sem dó e permanece como referência
-e sandbox de experimentação. O produto **não herda atalhos** tomados durante a validação: o código
-entra aqui reescrito sobre a estrutura acima.
+Tudo em [`../poc/`](../poc/) é validação técnica que precede este app e permanece apenas como
+referência histórica. O produto **não herdou atalhos** tomados durante a validação: o código foi
+reescrito sobre a estrutura acima.
 
 Visão de arquitetura completa: [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md).
 Decisão de stack e alternativas rejeitadas: [`../docs/adr/0001-stack-de-implementacao.md`](../docs/adr/0001-stack-de-implementacao.md).

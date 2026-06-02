@@ -14,11 +14,13 @@ obj/
 Thumbs.db
 .DS_Store
 
-# Claude Code (local settings)
-**/.claude/settings.local.json
+# Editor / ferramentas locais
+.claude/
 .work/
-# Claude Code (estado local do agente — memorias que ele acumula entre sessoes)
 memory/
+
+# Preview de paleta (gerado localmente)
+.palette-preview/
 
 # POC runtime logs (sessoes do Experimento 1)
 logs/
