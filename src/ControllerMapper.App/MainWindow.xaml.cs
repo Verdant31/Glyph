@@ -69,6 +69,13 @@ public partial class MainWindow : Window
     private GameWatcher? _watcher;
     private AutoProfileSwitcher? _switcher;
 
+    // Bandeja do sistema: o app roda em segundo plano. Fechar a janela esconde pra
+    // bandeja (remap segue ativo); so "Sair" no menu encerra de fato. _exiting marca
+    // o fechamento real pra OnClosing nao interceptar.
+    private TrayIcon? _tray;
+    private bool _exiting;
+    private bool _trayHintShown;
+
     private static string ProfilesDir => Path.Combine(AppContext.BaseDirectory, "profiles");
 
     public MainWindow()
@@ -79,6 +86,23 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        // Bandeja: liga o app ao menu da tray (abrir / ativar-pausar / sair).
+        _tray = new TrayIcon();
+        _tray.OpenRequested += ShowFromTray;
+        _tray.ToggleRequested += ToggleRemap;
+        _tray.ExitRequested += ExitApp;
+        _tray.SetRunning(_remap.IsRunning);
+
+        // Icone da janela (taskbar / alt-tab). A janela e frameless, entao nao ha
+        // icone na titlebar — isto e so pro entorno do Windows.
+        try
+        {
+            var ico = Path.Combine(AppContext.BaseDirectory, "glyph.ico");
+            if (File.Exists(ico))
+                Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(ico));
+        }
+        catch { /* sem icone custom: segue com o padrao */ }
+
         // Cantos arredondados nativos do Windows 11 (DWM). Como a janela e
         // frameless, sem isto ela fica com os cantos retos.
         int corner = DWMWCP_ROUND;
@@ -354,6 +378,7 @@ public partial class MainWindow : Window
         if (core == null) return;
 
         bool running = _remap.IsRunning;
+        _tray?.SetRunning(running);
         string dir = ProfilesDir;
         var entries = await Task.Run(() => ProfileStore.LoadAll(dir));
         var ctrl = running ? _active : await Task.Run(ControllerManager.Detect);
@@ -455,6 +480,42 @@ public partial class MainWindow : Window
 
     // Navega a WebView pra outra pagina do proto (mesma origem virtual glyph.app).
     private void Navigate(string page) => Web.Source = new Uri("https://glyph.app/" + page);
+
+    // Traz a janela de volta da bandeja (menu "Abrir" / duplo-clique no icone).
+    private void ShowFromTray()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        Topmost = true; Topmost = false;   // garante vir pra frente sem ficar preso no topo
+    }
+
+    // "Sair" no menu da bandeja: marca o fechamento real e fecha (OnClosing libera,
+    // OnClosed restaura HidHide/pad e encerra o app).
+    private void ExitApp()
+    {
+        _exiting = true;
+        Close();
+    }
+
+    // Fechar a janela (X da titlebar) esconde pra bandeja em vez de encerrar — o
+    // remap segue rodando em segundo plano. So o "Sair" da bandeja (_exiting) fecha.
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_exiting)
+        {
+            e.Cancel = true;
+            Hide();
+            if (!_trayHintShown)
+            {
+                _trayHintShown = true;
+                _tray?.ShowBalloon("O Glyph continua rodando",
+                    "Fechei pra bandeja — o remap segue ativo. Use o menu da bandeja pra abrir ou sair.");
+            }
+            return;
+        }
+        base.OnClosing(e);
+    }
 
     // "Novo perfil": grava um perfil minimo num id livre e abre no editor.
     private void NewProfile()
@@ -666,7 +727,11 @@ public partial class MainWindow : Window
         _preview.Dispose();
         _remap.Dispose(); // garante HidHide restaurado e pad desconectado
         _probe.Dispose();
+        _tray?.Dispose();
         base.OnClosed(e);
+
+        // OnExplicitShutdown: o fechamento real (Sair) tem que encerrar o processo.
+        System.Windows.Application.Current?.Shutdown();
     }
 
     // Roda apos o DOM carregar (NavigationCompleted), a cada pagina do proto:
