@@ -1,6 +1,6 @@
 {
-  "name": "swap-ab",
-  "description": "Troca Cross <-> Circle (A <-> B) pra teste visivel no joy.cpl",
+  "name": "Troca de A/B",
+  "description": "Inverte os botões A e B (Cross ↔ Circle).",
   "buttons": {
     "Cross": "B",
     "Circle": "A"

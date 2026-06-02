@@ -1,6 +1,6 @@
 {
   "name": "FPS no controle",
-  "description": "Stick esquerdo -> WASD, stick direito -> mouse",
+  "description": "Stick esquerdo → WASD · Stick direito → mouse",
   "games": ["CS2"],
   "axes": {
     "LeftStickX":  { "keyNeg": "A", "keyPos": "D" },

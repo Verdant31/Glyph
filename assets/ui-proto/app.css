@@ -12,6 +12,12 @@ body {
   padding: 24px;
 }
 
+/* ---- marca Glyph (símbolo duotone) ----
+   Os dois arcos herdam a cor dos tokens, não de hex cravado no SVG, pra seguir
+   tokens.css como fonte única e acompanhar o tema. (Estilável dentro do <use>.) */
+.glyph-sig-a { stroke: var(--accent-blue); }
+.glyph-sig-b { stroke: var(--accent-coral); }
+
 /* ---- janela do app (chrome custom, estilo WinUI) ---- */
 .window {
   width: 1040px; height: 700px;

@@ -346,11 +346,26 @@
       });
     }
 
+    var ICON_CROSSHAIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>';
+
+    // abas do inspector: 'details' (jogos/automacao) x 'mapping' (controle em edicao).
+    var inspTab = 'details';
+    function syncTabs() {
+      document.querySelectorAll('.insp-tab').forEach(function (t) {
+        var on = t.getAttribute('data-tab') === inspTab;
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    function setTab(tab) { inspTab = tab; renderInspector(); }
+    document.querySelectorAll('.insp-tab').forEach(function (t) {
+      t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
+    });
+
     function selectCtrl(ctrl) {
       selectedCtrl = ctrl; viewMode = null;
       if (ctrl === 'dpad') dpadDir = 'DPadUp';
-      var m = META[ctrl] || { t: ctrl, s: '' };
-      setText($('.insp-title'), m.t); setText($('#inspSub'), m.s);
+      inspTab = 'mapping';                 // escolher um controle leva pra aba de Mapeamento
       refreshPad(); renderInspector();
     }
 
@@ -568,14 +583,60 @@
     function renderInspector() {
       var body = $('#inspBody'); if (!body) return;
       body.innerHTML = '';
+      syncTabs();
 
+      if (inspTab === 'details') { renderProfileDetails(body); return; }
+
+      // aba de Mapeamento
       var ctrl = selectedCtrl;
-      if (!ctrl) { body.appendChild(hint('Toque num controle pra mapear.')); return; }
+      if (!ctrl) { renderMappingEmpty(body); return; }
+      body.appendChild(ctrlHeader(ctrl));
       if (STICK_AXES[ctrl]) { renderStickInspector(ctrl); return; }
       if (ctrl === 'l2' || ctrl === 'r2') { renderButtonBody(ds4Of(ctrl), body, true); return; }
       if (ctrl === 'dpad') { renderDpadInspector(body); return; }
       if (!ds4Of(ctrl)) { body.appendChild(hint('Esse controle ainda não é editável.')); return; }
       renderButtonBody(ds4Of(ctrl), body);
+    }
+
+    // cabecalho do controle em edicao (icone coral = foco + nome + tipo)
+    function ctrlHeader(ctrl) {
+      var m = META[ctrl] || { t: ctrl, s: '' };
+      var wrap = mk('div');
+      var head = mk('div', 'insp-head');
+      var ic = mk('div', 'insp-icon'); ic.innerHTML = ICON_CROSSHAIR;
+      var box = mk('div'); box.appendChild(mk('div', 'insp-title', m.t));
+      head.appendChild(ic); head.appendChild(box);
+      wrap.appendChild(head);
+      wrap.appendChild(mk('div', 'insp-sub', m.s));
+      return wrap;
+    }
+
+    // aba de Mapeamento sem controle escolhido
+    function renderMappingEmpty(body) {
+      var e = mk('div', 'insp-empty');
+      var ic = mk('div'); ic.innerHTML = ICON_CROSSHAIR; e.appendChild(ic);
+      e.appendChild(mk('p', null, 'Toque num botão do controle ao lado pra editar o que ele faz.'));
+      body.appendChild(e);
+    }
+
+    // Estado padrao do inspector: jogos + automacao do perfil (com autocomplete).
+    // Mora aqui (e nao no topo) pra o controle ser o foco vertical da tela.
+    function renderProfileDetails(body) {
+      var f1 = mk('div', 'field');
+      f1.appendChild(mk('label', null, 'Jogos'));
+      var g = mk('div', 'chip-field'); g.id = 'editorGames'; g.setAttribute('aria-label', 'Jogos do perfil');
+      f1.appendChild(g);
+      f1.appendChild(hint('Rótulos pra organizar — não disparam a troca sozinhos.'));
+      body.appendChild(f1);
+
+      var f2 = mk('div', 'field');
+      f2.appendChild(mk('label', null, 'Abrir automaticamente ao iniciar'));
+      var e = mk('div', 'chip-field'); e.id = 'editorExes'; e.setAttribute('aria-label', 'Programas que ativam este perfil');
+      f2.appendChild(e);
+      f2.appendChild(hint('Quando um destes abrir, o Glyph troca pra este perfil sozinho (precisa estar ativo).'));
+      body.appendChild(f2);
+
+      renderGames(); renderExes();
     }
 
     // inspector de botao parametrizado por nome DS4 (reuso: face + D-pad + clique do
@@ -656,67 +717,87 @@
     var descInput = document.getElementById('editorDesc');
     if (descInput) descInput.addEventListener('input', function () { work.description = descInput.value; markDirty(); });
 
-    // jogos do perfil: chips removiveis + um input pra adicionar (Enter confirma).
-    // So rotulos por enquanto (auto-troca por exe e Fase 2).
-    var gamesEl = document.getElementById('editorGames');
-    function renderGames() {
-      if (!gamesEl) return;
-      gamesEl.innerHTML = '';
-      (work.games || []).forEach(function (g, i) {
-        var chip = mk('span', 'game-chip', g);
-        var x = mk('button', null, '×'); x.title = 'Remover'; x.setAttribute('aria-label', 'Remover ' + g);
-        x.addEventListener('click', function () {
-          work.games.splice(i, 1);
-          if (!work.games.length) delete work.games;
-          markDirty(); renderGames();
+    // ----- jogos + programas (chips com autocomplete) -----
+    // Sugestoes empurradas pelo C# via glyphEditor.suggest (jogos dos perfis +
+    // programas abertos agora). Fora do WebView2, cai num mock estatico pra demonstrar.
+    // Formato de cada item: { label, running? }.
+    var suggestData = {
+      games: [{ label: 'Hero Siege' }, { label: 'Counter-Strike 2' }, { label: 'Elden Ring' },
+              { label: 'Hades' }, { label: 'Stardew Valley' }, { label: 'Dark Souls III' }],
+      exes: [{ label: 'HeroSiege.exe', running: true }, { label: 'cs2.exe' },
+             { label: 'eldenring.exe' }, { label: 'Hades.exe' }]
+    };
+
+    // Dropdown de autocomplete ancorado a um input. Aceita item sugerido OU texto
+    // livre (vira opcao "Adicionar"). Teclado: ↑/↓ navega, Enter confirma, Esc fecha.
+    function attachCombo(input, getItems, onPick) {
+      var pop = null, opts = [], hl = -1;
+      function close() { if (pop) { pop.remove(); pop = null; } hl = -1; document.removeEventListener('mousedown', outside, true); }
+      function outside(e) { if (e.target !== input && (!pop || !pop.contains(e.target))) close(); }
+      function pick(v) { close(); onPick(v); }
+      function render() {
+        var q = input.value.trim().toLowerCase();
+        var matched = (getItems() || []).filter(function (s) { return s.label.toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
+        var exact = matched.some(function (s) { return s.label.toLowerCase() === q; });
+        var freeAdd = (q && !exact) ? { label: input.value.trim(), isNew: true } : null;
+        opts = freeAdd ? [freeAdd].concat(matched) : matched;
+        if (!opts.length) { close(); return; }
+        if (!pop) { pop = mk('div', 'combo-pop'); pop.setAttribute('role', 'listbox'); document.body.appendChild(pop); document.addEventListener('mousedown', outside, true); }
+        pop.innerHTML = '';
+        opts.forEach(function (s, i) {
+          var o = mk('div', 'combo-opt' + (i === hl ? ' hl' : '')); o.setAttribute('role', 'option');
+          o.appendChild(document.createTextNode(s.isNew ? ('Adicionar “' + s.label + '”') : s.label));
+          if (s.running) { var rn = mk('span', 'co-run'); rn.appendChild(mk('span', 'dot')); rn.appendChild(document.createTextNode('aberto agora')); o.appendChild(rn); }
+          else if (s.isNew) { o.appendChild(mk('span', 'co-new', 'novo')); }
+          o.addEventListener('mousedown', function (ev) { ev.preventDefault(); pick(s.label); });
+          pop.appendChild(o);
         });
-        chip.appendChild(x); gamesEl.appendChild(chip);
+        var r = input.getBoundingClientRect();
+        pop.style.left = Math.round(r.left) + 'px'; pop.style.top = Math.round(r.bottom + 5) + 'px'; pop.style.minWidth = Math.round(r.width) + 'px';
+      }
+      input.addEventListener('focus', render);
+      input.addEventListener('input', function () { hl = -1; render(); });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); if (hl >= 0 && opts[hl]) pick(opts[hl].label); else if (input.value.trim()) pick(input.value.trim()); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!pop) return render(); if (opts.length) { hl = (hl + 1) % opts.length; render(); } }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (opts.length) { hl = (hl - 1 + opts.length) % opts.length; render(); } }
+        else if (e.key === 'Escape') { if (pop) { e.stopPropagation(); close(); } }
       });
-      var add = mk('input', 'game-add'); add.placeholder = '+ jogo'; add.setAttribute('aria-label', 'Adicionar jogo');
-      add.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        var v = add.value.trim();
-        if (!v) return;
-        if (!work.games) work.games = [];
-        if (!work.games.some(function (g) { return g.toLowerCase() === v.toLowerCase(); })) { work.games.push(v); markDirty(); }
-        renderGames();
-        var ni = gamesEl.querySelector('.game-add'); if (ni) ni.focus();
-      });
-      gamesEl.appendChild(add);
+      input.addEventListener('blur', function () { setTimeout(close, 140); });
     }
 
-    // executaveis que disparam a auto-troca (matchExes): chips removiveis + input.
-    // Quando um deles abre e o remap esta ativo, o Glyph troca pra este perfil sozinho.
-    // O casamento (case-insensitive, sufixo .exe opcional) e feito no engine; aqui so
-    // guardamos o texto digitado.
-    var exesEl = document.getElementById('editorExes');
-    function renderExes() {
-      if (!exesEl) return;
-      exesEl.innerHTML = '';
-      (work.matchExes || []).forEach(function (g, i) {
+    // Campo de chips generico (jogos OU programas). list = 'games' | 'matchExes'.
+    // Re-renderiza a si mesmo a cada add/remove. Dedupe case-insensitive.
+    function chipField(el, list, placeholder, items) {
+      if (!el) return;
+      function arr() { return work[list] || []; }
+      function has(v) { return arr().some(function (g) { return g.toLowerCase() === v.toLowerCase(); }); }
+      function add(v) { v = (v || '').trim(); if (!v || has(v)) return; (work[list] || (work[list] = [])).push(v); markDirty(); }
+      function avail() { return (items() || []).filter(function (s) { return !has(s.label); }); }
+      el.innerHTML = '';
+      arr().forEach(function (g, i) {
         var chip = mk('span', 'game-chip', g);
         var x = mk('button', null, '×'); x.title = 'Remover'; x.setAttribute('aria-label', 'Remover ' + g);
         x.addEventListener('click', function () {
-          work.matchExes.splice(i, 1);
-          if (!work.matchExes.length) delete work.matchExes;
-          markDirty(); renderExes();
+          work[list].splice(i, 1); if (!work[list].length) delete work[list];
+          markDirty(); chipField(el, list, placeholder, items);
         });
-        chip.appendChild(x); exesEl.appendChild(chip);
+        chip.appendChild(x); el.appendChild(chip);
       });
-      var add = mk('input', 'game-add'); add.placeholder = '+ programa.exe'; add.setAttribute('aria-label', 'Adicionar executável');
-      add.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        var v = add.value.trim();
-        if (!v) return;
-        if (!work.matchExes) work.matchExes = [];
-        if (!work.matchExes.some(function (g) { return g.toLowerCase() === v.toLowerCase(); })) { work.matchExes.push(v); markDirty(); }
-        renderExes();
-        var ni = exesEl.querySelector('.game-add'); if (ni) ni.focus();
+      var input = mk('input', 'chip-input'); input.id = el.id + 'Input';
+      input.placeholder = placeholder; input.setAttribute('aria-label', placeholder);
+      input.autocomplete = 'off'; input.spellcheck = false;
+      attachCombo(input, avail, function (v) {
+        add(v); chipField(el, list, placeholder, items);
+        var ni = document.getElementById(el.id + 'Input'); if (ni) ni.focus();
       });
-      exesEl.appendChild(add);
+      el.appendChild(input);
+      el.onclick = function (e) { if (e.target === el) input.focus(); };
     }
+
+    // re-query a cada chamada: os containers vivem no inspector e sao recriados a cada render
+    function renderGames() { chipField(document.getElementById('editorGames'), 'games', 'Adicionar jogo…', function () { return suggestData.games; }); }
+    function renderExes() { chipField(document.getElementById('editorExes'), 'matchExes', 'Buscar programa…', function () { return suggestData.exes; }); }
 
     var saveBtn = document.getElementById('editorSave');
     if (saveBtn) saveBtn.addEventListener('click', function () { post('editor:save:' + serialize()); });
@@ -751,8 +832,11 @@
       load: function (profile, id) {
         editId = id;
         profile = profile || {};
+        var nm = profile.name || '';
+        // legado: perfil "default" sem nome amigavel aparece como "Padrão" (a lista ja faz isso)
+        if ((nm === '' || nm.toLowerCase() === 'default') && (id || '').toLowerCase() === 'default') nm = 'Padrão';
         work = {
-          name: profile.name || '',
+          name: nm,
           description: profile.description,
           games: profile.games,
           matchExes: profile.matchExes,
@@ -761,12 +845,9 @@
         };
         if (nameInput) nameInput.value = work.name;
         if (descInput) descInput.value = work.description || '';
-        renderGames();
-        renderExes();
         selectedCtrl = null;
-        setText($('.insp-title'), 'Editar mapeamento');
-        setText($('#inspSub'), 'Toque num botão do controle');
-        refreshPad(); renderInspector(); markSaved();
+        inspTab = 'details';
+        refreshPad(); renderInspector(); markSaved();   // renderInspector monta a aba ativa + chips
       },
       saved: function (warnings) {
         markSaved();
@@ -777,12 +858,17 @@
         }
       },
       error: function (m) { setSaveState('Erro: ' + m, false); },
-      live: applyLive
+      live: applyLive,
+      // C# empurra sugestoes de autocomplete (jogos dos perfis + programas abertos)
+      suggest: function (s) {
+        if (s && Array.isArray(s.games)) suggestData.games = s.games;
+        if (s && Array.isArray(s.exes)) suggestData.exes = s.exes;
+        renderGames(); renderExes();
+      }
     };
 
     loadPad().then(function () {
-      renderGames();
-      renderExes();
+      inspTab = 'details';
       renderInspector();
       post('editor:ready');  // agora o C# pode chamar load()
     });

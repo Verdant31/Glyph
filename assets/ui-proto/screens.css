@@ -16,7 +16,7 @@ body.onb { display: grid; place-items: center; }
 .detect { display: flex; align-items: center; gap: 12px; background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--success) 38%, var(--border-default));
   border-radius: var(--r-md); padding: 14px; margin: 28px 0; }
-.detect .d-ic { width: 36px; height: 36px; border-radius: 8px; background: var(--surface-1);
+.detect .d-ic { width: 36px; height: 36px; border-radius: var(--r-md); background: var(--surface-1);
   display: grid; place-items: center; color: var(--success); flex: none; }
 .detect .d-name { font-weight: 600; font-size: 14px; }
 .detect .d-sub { font-size: 12px; color: var(--text-tertiary); }
@@ -27,6 +27,9 @@ body.onb { display: grid; place-items: center; }
 .onb-actions { display: flex; align-items: center; gap: 18px; margin-top: auto; }
 .onb-skip { color: var(--text-tertiary); text-decoration: none; font-weight: 500; font-size: 14px; }
 .onb-skip:hover { color: var(--text-secondary); }
+/* arte do controle no painel direito (preenchida via fetch do pad-hero.svg) */
+.onb-pad { width: 340px; max-width: 88%; }
+.onb-pad svg { width: 100%; height: auto; display: block; }
 
 /* ============ JOGOS ============ */
 .games-head-row { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 10px; }
@@ -37,7 +40,7 @@ body.onb { display: grid; place-items: center; }
 .game { display: flex; align-items: center; gap: 16px; background: var(--surface-2);
   border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 12px 16px; }
 .game:hover { border-color: var(--border-default); }
-.game .g-cover { width: 44px; height: 44px; border-radius: 8px; background: var(--surface-3);
+.game .g-cover { width: 44px; height: 44px; border-radius: var(--r-md); background: var(--surface-3);
   display: grid; place-items: center; color: var(--text-secondary); flex: none; font-weight: 700; font-size: 16px; }
 .game .g-main { flex: 1; min-width: 0; }
 .game .g-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
@@ -46,6 +49,14 @@ body.onb { display: grid; place-items: center; }
 .game .col-prof .select { width: 100%; justify-content: space-between; }
 .game .col-auto { width: 70px; display: grid; place-items: center; }
 .game.muted .g-cover, .game.muted .g-name { opacity: .55; }
+/* coluna "Jogo" do cabeçalho acompanha o flex do corpo (.g-main) */
+.games-head-row .col-game { flex: 1; }
+/* select de perfil "Desativado" (linha muda) */
+.game .col-prof .select.muted { color: var(--text-tertiary); }
+/* nota de rodapé (aviso de anti-cheat) */
+.games-note { display: flex; align-items: flex-start; gap: 7px; max-width: 560px;
+  margin-top: var(--sp-4); font-size: 12px; color: var(--text-tertiary); }
+.games-note svg { flex: none; margin-top: 1px; }
 
 /* ============ BANDEJA ============ */
 body.tray { display: grid; place-items: center; background: #05060a; }
@@ -73,7 +84,7 @@ body.modal-page { display: grid; place-items: center;
 .modal { width: 480px; background: var(--surface-1); border: 1px solid var(--border-default);
   border-radius: var(--r-lg); box-shadow: var(--shadow-overlay); overflow: hidden; }
 .modal-head { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--border-subtle); }
-.modal-head .m-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--accent-blue-subtle);
+.modal-head .m-icon { width: 36px; height: 36px; border-radius: var(--r-md); background: var(--accent-blue-subtle);
   color: var(--accent-blue); display: grid; place-items: center; flex: none; }
 .modal-head .m-icon svg { width: 20px; height: 20px; }
 .modal-head .m-title { font-size: 16px; font-weight: 600; flex: 1; }
@@ -83,6 +94,7 @@ body.modal-page { display: grid; place-items: center;
 .modal-foot { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 20px;
   border-top: 1px solid var(--border-subtle); background: var(--surface-2); }
 .modal-intro { color: var(--text-secondary); font-size: 14px; line-height: 20px; margin: 0 0 22px; }
+.modal-intro b { color: var(--text-primary); font-weight: 600; }
 
 .calib-sticks { display: flex; gap: 24px; }
 .calib-stick { flex: 1; text-align: center; }

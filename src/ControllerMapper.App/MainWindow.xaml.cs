@@ -216,6 +216,7 @@ public partial class MainWindow : Window
                 // O editor montou e pediu o perfil pra carregar. Liga o highlight ao
                 // vivo: sobe o leitor de preview (se o remap estiver pausado) e o timer.
                 PushEditorProfile();
+                PushEditorSuggestions();
                 _editorLive = true;
                 SyncLiveSources();
                 break;
@@ -568,6 +569,71 @@ public partial class MainWindow : Window
         catch { json = "{}"; }
         string idJson = System.Text.Json.JsonSerializer.Serialize(_editingId);
         _ = core.ExecuteScriptAsync($"window.glyphEditor&&window.glyphEditor.load({json},{idJson})");
+    }
+
+    // Sugestoes de autocomplete pro editor: jogos ja usados em qualquer perfil +
+    // programas abertos agora (marcados "aberto agora"). Fora da thread de UI.
+    private async void PushEditorSuggestions()
+    {
+        var core = Web.CoreWebView2;
+        if (core == null) return;
+        string dir = ProfilesDir;
+        var payload = await Task.Run(() =>
+        {
+            var entries = ProfileStore.LoadAll(dir);
+            var games = entries
+                .SelectMany(e => e.Profile.Games ?? Enumerable.Empty<string>())
+                .Where(g => !string.IsNullOrWhiteSpace(g))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(g => g, StringComparer.CurrentCultureIgnoreCase)
+                .Select(g => new { label = g })
+                .ToList();
+
+            var running = RunningAppExes();
+            var profileExes = entries
+                .SelectMany(e => e.Profile.MatchExes ?? Enumerable.Empty<string>())
+                .Where(x => !string.IsNullOrWhiteSpace(x));
+            var exes = running.Concat(profileExes)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(x => running.Contains(x))   // abertos primeiro
+                .ThenBy(x => x, StringComparer.CurrentCultureIgnoreCase)
+                .Select(x => new { label = x, running = running.Contains(x) })
+                .Take(60)
+                .ToList();
+
+            return new { games, exes };
+        });
+        if (Web.CoreWebView2 == null) return;
+        string json = System.Text.Json.JsonSerializer.Serialize(payload);
+        _ = core.ExecuteScriptAsync($"window.glyphEditor&&window.glyphEditor.suggest&&window.glyphEditor.suggest({json})");
+    }
+
+    // Processos rodando agora -> nome do exe (ex.: "cs2.exe"), filtrando o ruido
+    // de sistema por um blocklist simples (basta pro autocomplete; o usuario filtra digitando).
+    private static HashSet<string> RunningAppExes()
+    {
+        var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "svchost", "System", "Idle", "Registry", "Memory Compression", "dwm", "csrss",
+            "wininit", "winlogon", "services", "lsass", "smss", "fontdrvhost", "spoolsv",
+            "RuntimeBroker", "ctfmon", "conhost", "dllhost", "taskhostw", "sihost", "explorer",
+            "SearchHost", "SearchIndexer", "ShellExperienceHost", "StartMenuExperienceHost",
+            "TextInputHost", "WidgetService", "Widgets", "WmiPrvSE", "audiodg", "Glyph",
+            "backgroundTaskHost", "ApplicationFrameHost", "LockApp", "SystemSettings", "msedgewebview2",
+        };
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in System.Diagnostics.Process.GetProcesses())
+        {
+            try
+            {
+                string n = p.ProcessName;
+                if (!string.IsNullOrWhiteSpace(n) && !skip.Contains(n))
+                    result.Add(n + ".exe");
+            }
+            catch { /* processo terminou / acesso negado */ }
+            finally { try { p.Dispose(); } catch { } }
+        }
+        return result;
     }
 
     // Grava o JSON editado no perfil em edicao e avisa o editor (ok/erro).

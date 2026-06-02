@@ -1,6 +1,6 @@
 {
   "name": "Mira suave",
-  "description": "Curva de stick suavizada, Y invertido",
+  "description": "Curva de stick suavizada · Y invertido",
   "games": ["Hero Siege"],
   "axes": {
     "RightStickX": { "scale": 0.85 },
