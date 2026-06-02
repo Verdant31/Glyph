@@ -11,6 +11,24 @@
   padding: 2px 0; width: 100%; max-width: 420px; font-family: inherit; }
 .editor-name:hover { border-bottom-color: var(--border-subtle); }
 .editor-name:focus { border-bottom-color: var(--accent-blue); }
+/* descricao editavel (subtitulo do perfil, sob o nome) */
+.editor-desc { display: block; margin-top: 3px; font-size: 13px; color: var(--text-secondary);
+  background: transparent; border: 0; outline: 0; border-bottom: 1px solid transparent;
+  padding: 2px 0; width: 100%; max-width: 420px; font-family: inherit; }
+.editor-desc::placeholder { color: var(--text-tertiary); }
+.editor-desc:hover { border-bottom-color: var(--border-subtle); }
+.editor-desc:focus { border-bottom-color: var(--accent-blue); }
+/* jogos do perfil: chips removiveis + input de adicionar (espelha .tag da lista) */
+.editor-games { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; max-width: 480px; }
+.game-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary);
+  background: var(--surface-1); border: 1px solid var(--border-subtle); padding: 3px 4px 3px 10px; border-radius: var(--r-full); }
+.game-chip button { border: 0; background: transparent; color: var(--text-tertiary); cursor: pointer;
+  font: inherit; font-size: 14px; line-height: 1; padding: 0 3px; border-radius: var(--r-full); }
+.game-chip button:hover { color: var(--accent-coral); }
+.game-add { border: 1px dashed var(--border-default); background: transparent; color: var(--text-secondary);
+  font: inherit; font-size: 12px; padding: 3px 10px; border-radius: var(--r-full); width: 108px; outline: 0; }
+.game-add::placeholder { color: var(--text-tertiary); }
+.game-add:focus { border-style: solid; border-color: var(--accent-blue); }
 .save-state { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-tertiary); }
 .save-state .dot { width: 6px; height: 6px; border-radius: var(--r-full); background: var(--success); }
 
@@ -27,6 +45,11 @@
   display: flex; flex-direction: column; min-height: 0; }
 .canvas-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border-subtle); }
 .canvas-head .ch-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+/* badge "ao vivo" no canvas quando o estado do controle fisico chega (remap rodando) */
+.live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--success); }
+.live-badge[hidden] { display: none; }
+.live-badge .dot { width: 7px; height: 7px; border-radius: var(--r-full); background: var(--success); animation: livePulse 1.2s ease-in-out infinite; }
+@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .canvas-foot { display: flex; justify-content: center; gap: var(--sp-5); padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--border-subtle); }
 .legend { display: flex; gap: var(--sp-4); }
 .legend .k { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
@@ -50,6 +73,8 @@
 
 .field { margin-bottom: var(--sp-6); }
 .field > label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: var(--sp-3); }
+/* separador do clique do stick (L3/R3), abaixo dos ajustes de eixo */
+.field.stick-click { margin-bottom: var(--sp-3); padding-top: var(--sp-5); border-top: 1px solid var(--border-subtle); }
 /* linha de toggle (inverter eixo etc.) */
 .tog-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: 13px; color: var(--text-secondary); margin-bottom: var(--sp-3); }
 
@@ -65,6 +90,8 @@
   cursor: pointer; text-align: center; }
 .opt:hover { border-color: var(--accent-blue); color: var(--text-primary); }
 .opt.on { background: var(--accent-blue); border-color: var(--accent-blue); color: var(--on-blue); font-weight: 600; }
+/* direcao do D-pad ja mapeada (borda azul, sem ser a selecionada) */
+.opt.mapped:not(.on) { border-color: color-mix(in srgb, var(--accent-blue) 55%, var(--border-default)); color: var(--text-primary); }
 
 /* captura de tecla */
 .keycap { width: 100%; padding: 14px; border: 1px dashed var(--border-default); background: var(--surface-1);
@@ -106,10 +133,18 @@
 .pad-mount { width: 300px; max-width: 100%; }
 .pad-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .pad-svg .pad-label { pointer-events: none; }
-.pad-svg .pad-ctrl { cursor: pointer; stroke: var(--border-default); transition: stroke .12s ease, filter .12s ease; }
+/* pointer-events:all -> o interior conta mesmo nos controles sem fill (Share/Options/PS) */
+.pad-svg .pad-ctrl { cursor: pointer; pointer-events: all; stroke: var(--border-default); transition: stroke .12s ease, filter .12s ease; }
 .pad-svg .pad-ctrl:hover { stroke: var(--accent-blue-hover); }
+.pad-svg .pad-ctrl:focus { outline: none; }
+.pad-svg .pad-ctrl:focus-visible { stroke: var(--accent-blue-hover);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent-blue) 55%, transparent)); }
 .pad-svg .pad-ctrl.c-mapped { stroke: var(--accent-blue); }
 .pad-svg .pad-ctrl.c-mapped:hover { stroke: var(--accent-blue-hover); }
 .pad-svg .pad-ctrl.c-sel,
 .pad-svg .pad-ctrl.c-sel:hover { stroke: var(--accent-coral);
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent-coral) 55%, transparent)); }
+/* pressionado AGORA (ao vivo) — vence as outras cores enquanto segura o botao */
+.pad-svg .pad-ctrl.c-live,
+.pad-svg .pad-ctrl.c-live:hover { stroke: var(--success);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--success) 70%, transparent)); }

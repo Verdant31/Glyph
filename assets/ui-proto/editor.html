@@ -6,8 +6,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="app.css?v=4">
-<link rel="stylesheet" href="editor.css?v=9">
+<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="editor.css?v=12">
 </head>
 <body>
 
@@ -47,6 +47,8 @@
         <div>
           <div class="breadcrumb"><a href="index.html">Perfis</a><span>/</span><span>Editar</span></div>
           <input id="editorName" class="editor-name" value="Perfil" aria-label="Nome do perfil" spellcheck="false">
+          <input id="editorDesc" class="editor-desc" placeholder="Descrição (opcional)" aria-label="Descrição do perfil" spellcheck="false">
+          <div id="editorGames" class="editor-games" aria-label="Jogos do perfil"></div>
         </div>
         <div class="head-actions">
           <span class="save-state" id="saveState"><span class="dot"></span> Salvo</span>
@@ -59,9 +61,10 @@
         <section class="canvas">
           <div class="canvas-head">
             <span class="ch-title">Toque num controle para mapear</span>
+            <span class="live-badge" id="liveBadge" hidden><span class="dot"></span>ao vivo</span>
           </div>
           <div class="canvas-body">
-            <div class="pad-mount" id="padMount" role="img" aria-label="Mapa do controle"></div>
+            <div class="pad-mount" id="padMount" role="group" aria-label="Controle — escolha um botão para mapear"></div>
           </div>
           <div class="canvas-foot">
             <div class="legend">
@@ -77,7 +80,7 @@
           <div class="insp-head">
             <div class="insp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></div>
             <div>
-              <div class="insp-title">Stick esquerdo</div>
+              <div class="insp-title">Editar mapeamento</div>
             </div>
           </div>
           <div class="insp-sub" id="inspSub">Toque num botão do controle</div>
@@ -90,6 +93,6 @@
   </div>
 </div>
 
-<script src="glyph.js?v=5"></script>
+<script src="glyph.js?v=9"></script>
 </body>
 </html>

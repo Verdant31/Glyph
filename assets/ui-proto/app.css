@@ -194,3 +194,26 @@ body {
   font-weight: 500; font-size: 13px; color: var(--text-primary); cursor: pointer; }
 .select:hover { border-color: var(--text-tertiary); }
 .select svg { width: 14px; height: 14px; color: var(--text-tertiary); }
+
+/* modal de confirmacao (compartilhado: sair sem salvar / excluir perfil) */
+.modal-ov { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px;
+  background: rgba(5,6,10,.55); backdrop-filter: blur(3px); animation: modalFade .15s ease-out; }
+.modal-card { width: 380px; max-width: 100%; background: var(--surface-1); border: 1px solid var(--border-default);
+  border-radius: var(--r-lg); padding: 22px 24px; box-shadow: var(--shadow-overlay); animation: modalPop .18s ease-out; }
+.modal-title { font-size: 17px; font-weight: 600; color: var(--text-primary); }
+.modal-text { margin-top: 8px; font-size: 14px; line-height: 21px; color: var(--text-secondary); }
+.modal-bar { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.btn-danger { background: var(--danger); color: var(--on-coral); border: 0; font-weight: 600; }
+.btn-danger:hover { filter: brightness(1.06); }
+@keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalPop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* menu de contexto da lista de perfis (Editar / Duplicar / Excluir) */
+.row-menu { position: fixed; z-index: 1000; min-width: 152px; background: var(--surface-1);
+  border: 1px solid var(--border-default); border-radius: var(--r-md); padding: 5px;
+  box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; animation: modalFade .12s ease-out; }
+.row-menu button { text-align: left; background: transparent; border: 0; color: var(--text-secondary);
+  font: inherit; font-size: 13px; padding: 7px 10px; border-radius: var(--r-sm); cursor: pointer; }
+.row-menu button:hover { background: var(--surface-2); color: var(--text-primary); }
+.row-menu button.danger { color: var(--danger); }
+.row-menu button.danger:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }

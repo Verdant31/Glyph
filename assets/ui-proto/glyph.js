@@ -22,6 +22,28 @@
     return e;
   }
   function hint(text) { return mk('div', 'hint', text); }
+
+  // Modal de confirmacao compartilhado (sair sem salvar / excluir). Em acao
+  // destrutiva o foco vai pro Cancelar (evita Enter acidental).
+  function confirmModal(opts) {
+    var ov = mk('div', 'modal-ov');
+    var card = mk('div', 'modal-card');
+    card.appendChild(mk('div', 'modal-title', opts.title));
+    card.appendChild(mk('div', 'modal-text', opts.text));
+    var bar = mk('div', 'modal-bar');
+    var cancel = mk('button', 'btn btn-ghost', opts.cancelLabel || 'Cancelar');
+    var ok = mk('button', 'btn ' + (opts.danger ? 'btn-danger' : 'btn-primary'), opts.confirmLabel || 'Confirmar');
+    bar.appendChild(cancel); bar.appendChild(ok); card.appendChild(bar);
+    ov.appendChild(card); document.body.appendChild(ov);
+    function close() { ov.remove(); document.removeEventListener('keydown', onKey, true); }
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
+    document.addEventListener('keydown', onKey, true);
+    ov.addEventListener('mousedown', function (e) { if (e.target === ov) close(); });
+    cancel.addEventListener('click', close);
+    ok.addEventListener('click', function () { close(); opts.onConfirm(); });
+    (opts.danger ? cancel : ok).focus();
+  }
+
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
     else fn();
@@ -123,8 +145,49 @@
   }
 
   function initIndex() {
+    // menu de contexto do item da lista (Editar / Duplicar / Excluir)
+    var openMenuEl = null;
+    function closeRowMenu() {
+      if (!openMenuEl) return;
+      openMenuEl.remove(); openMenuEl = null;
+      document.removeEventListener('keydown', rowMenuKey, true);
+    }
+    function rowMenuKey(e) { if (e.key === 'Escape') closeRowMenu(); }
+    function openRowMenu(btn, row) {
+      closeRowMenu();
+      var id = row.getAttribute('data-id');
+      var nameEl = row.querySelector('.p-name');
+      var name = nameEl ? nameEl.textContent : id;
+      var m = mk('div', 'row-menu');
+      function item(label, fn, danger) {
+        var b = mk('button', danger ? 'danger' : null, label);
+        b.addEventListener('click', function (ev) { ev.stopPropagation(); closeRowMenu(); fn(); });
+        m.appendChild(b);
+      }
+      item('Editar', function () { post('editor:open:' + id); });
+      item('Duplicar', function () { post('profile:duplicate:' + id); });
+      if (id.toLowerCase() !== 'default') {
+        item('Excluir', function () {
+          confirmModal({
+            title: 'Excluir perfil', text: 'Excluir "' + name + '"? Isso não pode ser desfeito.',
+            confirmLabel: 'Excluir', danger: true,
+            onConfirm: function () { post('profile:delete:' + id); }
+          });
+        }, true);
+      }
+      document.body.appendChild(m);
+      var r = btn.getBoundingClientRect();
+      m.style.top = Math.round(r.bottom + 4) + 'px';
+      m.style.left = Math.round(Math.max(8, r.right - m.offsetWidth)) + 'px';
+      openMenuEl = m;
+      document.addEventListener('keydown', rowMenuKey, true);
+    }
+
     document.addEventListener('click', function (e) {
       if (!e.target.closest) return;
+
+      // clique fora de um menu aberto (e fora do botao que o abre) -> fecha
+      if (openMenuEl && !e.target.closest('.row-menu') && !e.target.closest('.p-menu')) closeRowMenu();
 
       var toggle = e.target.closest('#glyph-toggle');
       if (toggle) {
@@ -138,11 +201,11 @@
 
       if (e.target.closest('#glyph-new')) { post('editor:new'); return; }
 
-      // tres-pontos do item -> abre o editor daquele perfil
+      // tres-pontos do item -> abre o menu de contexto daquele perfil
       var menu = e.target.closest('.p-menu');
       if (menu) {
         var rm = menu.closest('.profile[data-id]');
-        if (rm) post('editor:open:' + rm.getAttribute('data-id'));
+        if (rm) openRowMenu(menu, rm);
         return;
       }
 
@@ -164,21 +227,37 @@
     var svg = null;
     var selectedCtrl = null;
     var viewMode = null;   // aba forcada enquanto nao ha valor (ex.: "Tecla" sem tecla)
+    var dirty = false;     // ha alteracoes nao salvas (guarda a navegacao)
 
     // ctrl no SVG -> entrada DS4 que o engine remapeia hoje (so botoes)
-    var CTRL_TO_DS4 = { a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', l1: 'L1', r1: 'R1' };
+    var CTRL_TO_DS4 = {
+      a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', l1: 'L1', r1: 'R1',
+      share: 'Share', options: 'Options', ps: 'PS', l2: 'L2', r2: 'R2'
+    };
     function ds4Of(ctrl) { return CTRL_TO_DS4[ctrl]; }
 
-    // stick -> seus dois eixos no schema do perfil (X, Y)
+    // stick -> seus dois eixos no schema do perfil (X, Y) + o botao do clique (L3/R3)
     var STICK_AXES = { ls: ['LeftStickX', 'LeftStickY'], rs: ['RightStickX', 'RightStickY'] };
+    var STICK_CLICK = { ls: 'L3', rs: 'R3' };
+    // direcoes do D-pad (nome DS4 -> seta) — sao botoes no engine
+    var DPAD_DIRS = [['DPadUp', '↑'], ['DPadRight', '→'], ['DPadDown', '↓'], ['DPadLeft', '←']];
+    var dpadDir = 'DPadUp';  // direcao do D-pad em edicao
+
+    // bit de PhysicalButtons (C#) -> ctrl no pad, pro highlight ao vivo. L3/R3
+    // acendem o stick (ls/rs); qualquer direcao do D-pad acende o dpad.
+    var LIVE_BTN = [[1, 'x'], [2, 'a'], [4, 'b'], [8, 'y'], [16, 'l1'], [32, 'r1'],
+      [64, 'share'], [128, 'options'], [256, 'ls'], [512, 'rs'], [1024, 'ps'],
+      [2048, 'dpad'], [4096, 'dpad'], [8192, 'dpad'], [16384, 'dpad']];
 
     var META = {
       a: { t: 'Botão A', s: 'Botão de ação' }, b: { t: 'Botão B', s: 'Botão de ação' },
       x: { t: 'Botão X', s: 'Botão de ação' }, y: { t: 'Botão Y', s: 'Botão de ação' },
       l1: { t: 'L1 — bumper esquerdo', s: 'Botão de ombro' }, r1: { t: 'R1 — bumper direito', s: 'Botão de ombro' },
-      ls: { t: 'Stick esquerdo', s: 'Analógico · 2 eixos' }, rs: { t: 'Stick direito', s: 'Analógico · 2 eixos' },
+      ls: { t: 'Stick esquerdo', s: 'Analógico · 2 eixos + clique' }, rs: { t: 'Stick direito', s: 'Analógico · 2 eixos + clique' },
       dpad: { t: 'Direcional (D-pad)', s: '4 direções' },
-      l2: { t: 'L2 — gatilho', s: 'Gatilho analógico' }, r2: { t: 'R2 — gatilho', s: 'Gatilho analógico' }
+      l2: { t: 'L2 — gatilho', s: 'Gatilho analógico' }, r2: { t: 'R2 — gatilho', s: 'Gatilho analógico' },
+      share: { t: 'Share / Create', s: 'Botão de sistema' }, options: { t: 'Options', s: 'Botão de sistema' },
+      ps: { t: 'Botão PS', s: 'Botão de sistema (Guide)' }
     };
 
     // saidas de botao do pad virtual (X360): valor do schema -> rotulo
@@ -190,7 +269,8 @@
     var SVG_MAP = [
       ['M401 526', 'ls'], ['M884 723', 'rs'], ['M545 490', 'dpad'], ['M1037 432', 'y'],
       ['M955 514', 'x'], ['M1114 515', 'b'], ['M1041 597', 'a'],
-      ['M448 215H346', 'l1'], ['M1118 215H1016', 'r1'], ['M347 215L360', 'l2'], ['M1017 215L1030', 'r2']
+      ['M448 215H346', 'l1'], ['M1118 215H1016', 'r1'], ['M347 215L360', 'l2'], ['M1017 215L1030', 'r2'],
+      ['M668 366', 'share'], ['M809 366', 'options'], ['M732 478', 'ps']
     ];
 
     function loadPad() {
@@ -206,15 +286,25 @@
           }
         });
         svg.querySelectorAll('.pad-ctrl').forEach(function (p) {
-          p.addEventListener('click', function () { selectCtrl(p.getAttribute('data-ctrl')); });
+          var c = p.getAttribute('data-ctrl');
+          var m = META[c];
+          p.setAttribute('tabindex', '0');
+          p.setAttribute('role', 'button');
+          p.setAttribute('aria-label', m ? m.t : c);
+          function activate() { selectCtrl(c); }
+          p.addEventListener('click', activate);
+          p.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); activate(); }
+          });
         });
       }).catch(function () { mount.textContent = '(controle indisponível)'; });
     }
 
-    function targetOf(ctrl) { var d = ds4Of(ctrl); return (d && work.buttons && work.buttons[d]) || null; }
+    // operam sobre um nome DS4 ("Cross", "DPadUp", ...) -> reuso pros botoes e o D-pad
+    function targetOf(d) { return (d && work.buttons && work.buttons[d]) || null; }
 
-    function setTarget(ctrl, target) {
-      var d = ds4Of(ctrl); if (!d) return;
+    function setTarget(d, target) {
+      if (!d) return;
       if (!work.buttons) work.buttons = {};
       if (target == null) delete work.buttons[d]; else work.buttons[d] = target;
       viewMode = null;
@@ -222,7 +312,8 @@
     }
 
     function ctrlMapped(c) {
-      if (STICK_AXES[c]) return !!(axisOf(STICK_AXES[c][0]) || axisOf(STICK_AXES[c][1]));
+      if (STICK_AXES[c]) return !!(axisOf(STICK_AXES[c][0]) || axisOf(STICK_AXES[c][1]) || targetOf(STICK_CLICK[c]));
+      if (c === 'dpad') return DPAD_DIRS.some(function (dr) { return work.buttons && work.buttons[dr[0]] != null; });
       var d = ds4Of(c);
       return !!(d && work.buttons && work.buttons[d] != null);
     }
@@ -235,8 +326,29 @@
       });
     }
 
+    // Highlight ao vivo: o C# empurra o estado fisico (so quando o remap roda e o
+    // editor esta aberto). s=null limpa tudo (remap parou / saiu do editor).
+    var liveBadge = document.getElementById('liveBadge');
+    function applyLive(s) {
+      if (liveBadge) liveBadge.hidden = !s;
+      if (!svg) return;
+      var lit = {};
+      if (s) {
+        var b = s.buttons || 0;
+        LIVE_BTN.forEach(function (it) { if (b & it[0]) lit[it[1]] = true; });
+        if (Math.abs(s.lx || 0) > 0.35 || Math.abs(s.ly || 0) > 0.35) lit.ls = true;
+        if (Math.abs(s.rx || 0) > 0.35 || Math.abs(s.ry || 0) > 0.35) lit.rs = true;
+        if ((s.lt || 0) > 0.2) lit.l2 = true;
+        if ((s.rt || 0) > 0.2) lit.r2 = true;
+      }
+      svg.querySelectorAll('.pad-ctrl').forEach(function (p) {
+        p.classList.toggle('c-live', !!lit[p.getAttribute('data-ctrl')]);
+      });
+    }
+
     function selectCtrl(ctrl) {
       selectedCtrl = ctrl; viewMode = null;
+      if (ctrl === 'dpad') dpadDir = 'DPadUp';
       var m = META[ctrl] || { t: ctrl, s: '' };
       setText($('.insp-title'), m.t); setText($('#inspSub'), m.s);
       refreshPad(); renderInspector();
@@ -250,10 +362,10 @@
       return 'button';
     }
 
-    function switchTab(ctrl, tab) {
-      if (tab === 'default') return setTarget(ctrl, null);
-      if (tab === 'button') { var t = targetOf(ctrl); return setTarget(ctrl, modeOf(t) === 'button' ? t : 'A'); }
-      if (tab === 'mouse') { var t2 = targetOf(ctrl); return setTarget(ctrl, modeOf(t2) === 'mouse' ? t2 : 'mouse:left'); }
+    function switchTab(d, tab) {
+      if (tab === 'default') return setTarget(d, null);
+      if (tab === 'button') { var t = targetOf(d); return setTarget(d, modeOf(t) === 'button' ? t : 'A'); }
+      if (tab === 'mouse') { var t2 = targetOf(d); return setTarget(d, modeOf(t2) === 'mouse' ? t2 : 'mouse:left'); }
       viewMode = 'key'; renderInspector();   // espera a captura da tecla
     }
 
@@ -267,25 +379,26 @@
       return g;
     }
 
-    function keyPane(ctrl, target) {
+    function keyPane(d, target) {
       var wrap = mk('div');
       var cur = (target && /^key:/i.test(target)) ? target.slice(4) : null;
       var cap = mk('button', 'keycap');
       if (cur) { cap.appendChild(document.createTextNode('Tecla: ')); cap.appendChild(mk('span', 'cur', cur)); cap.appendChild(document.createTextNode(' · clique pra trocar')); }
       else cap.textContent = 'Clique e pressione uma tecla…';
-      cap.addEventListener('click', function () { startCapture(ctrl, cap); });
+      cap.addEventListener('click', function () { startCapture(d, cap); });
       wrap.appendChild(cap);
       wrap.appendChild(hint('Letras, números, F1–F12, setas, Espaço, Enter, Shift, Ctrl, Alt…'));
       return wrap;
     }
 
-    function startCapture(ctrl, cap) {
+    function startCapture(d, cap) {
       cap.classList.add('capturing'); cap.textContent = 'Pressione uma tecla…';
       function onKey(e) {
         e.preventDefault();
+        e.stopImmediatePropagation();   // consome a tecla (nao dispara Ctrl+S etc.)
         document.removeEventListener('keydown', onKey, true);
         var name = keyName(e);
-        if (name) setTarget(ctrl, 'key:' + name);
+        if (name) setTarget(d, 'key:' + name);
         else { cap.classList.remove('capturing'); renderInspector(); }
       }
       document.addEventListener('keydown', onKey, true);
@@ -377,7 +490,7 @@
       if (!cur) k.classList.add('empty');
       k.addEventListener('click', function () {
         k.textContent = '…'; k.classList.remove('empty');
-        function onKey(e) { e.preventDefault(); document.removeEventListener('keydown', onKey, true); var n = keyName(e); if (n) onSet(n); else renderInspector(); }
+        function onKey(e) { e.preventDefault(); e.stopImmediatePropagation(); document.removeEventListener('keydown', onKey, true); var n = keyName(e); if (n) onSet(n); else renderInspector(); }
         document.addEventListener('keydown', onKey, true);
       });
       return k;
@@ -402,7 +515,14 @@
         f.appendChild(toggleRow('Inverter eixo Y (mira)', !!tY.invert, function (on) { setAxisInvert(ax[1], on); }));
         f.appendChild(toggleRow('Inverter eixo X', !!tX.invert, function (on) { setAxisInvert(ax[0], on); }));
         body.appendChild(f);
-        body.appendChild(hint('O stick continua como stick no jogo. Inverter o Y é o clássico de mira.'));
+        var sc = tX.scale || tY.scale || 1;
+        body.appendChild(sliderField('Sensibilidade', 0.5, 2, sc, function (v) { return v.toFixed(2) + '×'; }, function (v) {
+          var sv = Math.round(v * 100) / 100;
+          var nx = axisOf(ax[0]) || {}; nx.scale = sv; writeAxis(ax[0], nx);
+          var ny = axisOf(ax[1]) || {}; ny.scale = sv; writeAxis(ax[1], ny);
+          markDirty();
+        }));
+        body.appendChild(hint('O stick continua como stick no jogo. Inverter o Y é o clássico de mira; a sensibilidade acelera/suaviza a deflexão (1,00× = padrão).'));
       } else if (mode === 'mouse') {
         var ty = axisOf(ax[1]) || {}, tx = axisOf(ax[0]) || {};
         var sens = ty.sensitivity || tx.sensitivity || 1200;
@@ -436,10 +556,13 @@
         }));
         body.appendChild(hint('Vira 4 teclas (estilo WASD). A zona morta é o quanto inclinar até acionar.'));
       }
-    }
 
-    function renderTriggerInspector() {
-      $('#inspBody').appendChild(hint('Os gatilhos L2/R2 vão direto pros gatilhos do controle virtual (L2→LT, R2→RT). Remapear gatilho entra numa próxima versão.'));
+      // clique do stick (L3/R3) — botao separado do eixo, reusa o inspector de botao
+      var clickBtn = STICK_CLICK[ctrl];
+      var sep = mk('div', 'field stick-click');
+      sep.appendChild(mk('label', null, 'Clique do stick (' + clickBtn + ')'));
+      body.appendChild(sep);
+      renderButtonBody(clickBtn, body);
     }
 
     function renderInspector() {
@@ -449,35 +572,62 @@
       var ctrl = selectedCtrl;
       if (!ctrl) { body.appendChild(hint('Toque num controle pra mapear.')); return; }
       if (STICK_AXES[ctrl]) { renderStickInspector(ctrl); return; }
-      if (ctrl === 'l2' || ctrl === 'r2') { renderTriggerInspector(); return; }
-      if (!ds4Of(ctrl)) {
-        body.appendChild(hint('Edição do D-pad vem a seguir. Por enquanto: A, B, X, Y, L1, R1 e os sticks.'));
-        return;
-      }
+      if (ctrl === 'l2' || ctrl === 'r2') { renderButtonBody(ds4Of(ctrl), body, true); return; }
+      if (ctrl === 'dpad') { renderDpadInspector(body); return; }
+      if (!ds4Of(ctrl)) { body.appendChild(hint('Esse controle ainda não é editável.')); return; }
+      renderButtonBody(ds4Of(ctrl), body);
+    }
 
-      var target = targetOf(ctrl);
-      var mode = viewMode || modeOf(target);
+    // inspector de botao parametrizado por nome DS4 (reuso: face + D-pad + clique do
+    // stick + gatilhos). isTrigger ajusta os textos: gatilho vira "toque" por threshold,
+    // e o "Padrão" dele mantem o gatilho analogico (L2->LT, R2->RT).
+    function renderButtonBody(d, body, isTrigger) {
+      var target = targetOf(d);
+      // do viewMode, so 'key' (aba Tecla antes de capturar) se aplica a um botao;
+      // 'keys'/'mouse' sao estados do stick e nao devem vazar pro inspector de botao
+      // (importa pro clique L3/R3 renderizado dentro do inspector do stick).
+      var mode = viewMode === 'key' ? 'key' : modeOf(target);
 
       var fld = mk('div', 'field');
       fld.appendChild(mk('label', null, 'O que ele faz'));
       var seg = mk('div', 'segmented');
       [['default', 'Padrão'], ['button', 'Controle'], ['key', 'Tecla'], ['mouse', 'Mouse']].forEach(function (m) {
         var b = mk('button', m[0] === mode ? 'on' : null, m[1]);
-        b.addEventListener('click', function () { switchTab(ctrl, m[0]); });
+        b.addEventListener('click', function () { switchTab(d, m[0]); });
         seg.appendChild(b);
       });
       fld.appendChild(seg);
       body.appendChild(fld);
 
       var pane = mk('div', 'field');
-      if (mode === 'default') pane.appendChild(hint('Mantém o botão original (1:1). Nada muda.'));
-      else if (mode === 'button') pane.appendChild(optGrid(OUT, target, function (v) { setTarget(ctrl, v); }));
+      if (mode === 'default') pane.appendChild(hint(isTrigger
+        ? 'Mantém o gatilho analógico do controle (L2→LT, R2→RT). Nada muda.'
+        : 'Mantém o botão original (1:1). Nada muda.'));
+      else if (mode === 'button') pane.appendChild(optGrid(OUT, target, function (v) { setTarget(d, v); }));
       else if (mode === 'mouse') {
         var cur = (target && /^mouse:/i.test(target)) ? target.slice(6).toLowerCase() : '';
         pane.appendChild(optGrid([['left', 'Esquerdo'], ['right', 'Direito'], ['middle', 'Meio']], cur,
-          function (v) { setTarget(ctrl, 'mouse:' + v); }));
-      } else pane.appendChild(keyPane(ctrl, target));
+          function (v) { setTarget(d, 'mouse:' + v); }));
+      } else pane.appendChild(keyPane(d, target));
       body.appendChild(pane);
+
+      // gatilho remapeado vira toque digital: explica o limiar de acionamento
+      if (isTrigger && mode !== 'default') body.appendChild(hint('O gatilho conta como apertado ao passar da metade do curso.'));
+    }
+
+    // D-pad: 4 direcoes (cada uma e um botao). Escolhe a direcao e reusa o inspector.
+    function renderDpadInspector(body) {
+      var fld = mk('div', 'field');
+      fld.appendChild(mk('label', null, 'Direção'));
+      var grid = mk('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px';
+      DPAD_DIRS.forEach(function (dr) {
+        var cls = 'opt' + (dr[0] === dpadDir ? ' on' : '') + ((work.buttons && work.buttons[dr[0]] != null) ? ' mapped' : '');
+        var b = mk('button', cls, dr[1]);
+        b.addEventListener('click', function () { dpadDir = dr[0]; viewMode = null; renderInspector(); });
+        grid.appendChild(b);
+      });
+      fld.appendChild(grid); body.appendChild(fld);
+      renderButtonBody(dpadDir, body);
     }
 
     // ----- nome + salvar -----
@@ -487,13 +637,13 @@
       var dot = mk('span', 'dot'); dot.style.background = ok ? 'var(--success)' : 'var(--warning)';
       ss.appendChild(dot); ss.appendChild(document.createTextNode(' ' + text));
     }
-    function markDirty() { setSaveState('Alterações não salvas', false); }
-    function markSaved() { setSaveState('Salvo', true); }
+    function markDirty() { dirty = true; setSaveState('Alterações não salvas', false); }
+    function markSaved() { dirty = false; setSaveState('Salvo', true); }
 
     function serialize() {
       var out = { name: work.name || '' };
       if (work.description != null) out.description = work.description;
-      if (work.games) out.games = work.games;
+      if (work.games && work.games.length) out.games = work.games;
       if (work.buttons && Object.keys(work.buttons).length) out.buttons = work.buttons;
       if (work.axes && Object.keys(work.axes).length) out.axes = work.axes;
       return JSON.stringify(out);
@@ -502,8 +652,66 @@
     var nameInput = document.getElementById('editorName');
     if (nameInput) nameInput.addEventListener('input', function () { work.name = nameInput.value; markDirty(); });
 
+    var descInput = document.getElementById('editorDesc');
+    if (descInput) descInput.addEventListener('input', function () { work.description = descInput.value; markDirty(); });
+
+    // jogos do perfil: chips removiveis + um input pra adicionar (Enter confirma).
+    // So rotulos por enquanto (auto-troca por exe e Fase 2).
+    var gamesEl = document.getElementById('editorGames');
+    function renderGames() {
+      if (!gamesEl) return;
+      gamesEl.innerHTML = '';
+      (work.games || []).forEach(function (g, i) {
+        var chip = mk('span', 'game-chip', g);
+        var x = mk('button', null, '×'); x.title = 'Remover'; x.setAttribute('aria-label', 'Remover ' + g);
+        x.addEventListener('click', function () {
+          work.games.splice(i, 1);
+          if (!work.games.length) delete work.games;
+          markDirty(); renderGames();
+        });
+        chip.appendChild(x); gamesEl.appendChild(chip);
+      });
+      var add = mk('input', 'game-add'); add.placeholder = '+ jogo'; add.setAttribute('aria-label', 'Adicionar jogo');
+      add.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        var v = add.value.trim();
+        if (!v) return;
+        if (!work.games) work.games = [];
+        if (!work.games.some(function (g) { return g.toLowerCase() === v.toLowerCase(); })) { work.games.push(v); markDirty(); }
+        renderGames();
+        var ni = gamesEl.querySelector('.game-add'); if (ni) ni.focus();
+      });
+      gamesEl.appendChild(add);
+    }
+
     var saveBtn = document.getElementById('editorSave');
     if (saveBtn) saveBtn.addEventListener('click', function () { post('editor:save:' + serialize()); });
+
+    // ----- guarda de navegacao (alteracoes nao salvas) + Ctrl+S -----
+    // Intercepta navegacao por link (breadcrumb / sidebar) com alteracoes pendentes.
+    document.addEventListener('click', function (e) {
+      if (!dirty || !e.target.closest) return;
+      var a = e.target.closest('a[href]');
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;  // ancora interna, nao navega
+      e.preventDefault();
+      confirmModal({
+        title: 'Alterações não salvas',
+        text: 'Você fez alterações que ainda não foram salvas. Sair mesmo assim?',
+        cancelLabel: 'Continuar editando', confirmLabel: 'Sair sem salvar', danger: true,
+        onConfirm: function () { dirty = false; window.location.href = href; }
+      });
+    }, true);
+
+    // Ctrl+S (ou Cmd+S) salva.
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        if (saveBtn) saveBtn.click();
+      }
+    });
 
     // C# empurra o perfil aqui e recebe ack de save/erro.
     window.glyphEditor = {
@@ -518,16 +726,27 @@
           axes: profile.axes
         };
         if (nameInput) nameInput.value = work.name;
+        if (descInput) descInput.value = work.description || '';
+        renderGames();
         selectedCtrl = null;
         setText($('.insp-title'), 'Editar mapeamento');
         setText($('#inspSub'), 'Toque num botão do controle');
         refreshPad(); renderInspector(); markSaved();
       },
-      saved: function () { markSaved(); },
-      error: function (m) { setSaveState('Erro: ' + m, false); }
+      saved: function (warnings) {
+        markSaved();
+        if (warnings && warnings.length) {
+          setSaveState('Salvo · ' + warnings.length + (warnings.length === 1 ? ' aviso' : ' avisos'), true);
+          var ss = document.getElementById('saveState');
+          if (ss) ss.title = warnings.join('\n');
+        }
+      },
+      error: function (m) { setSaveState('Erro: ' + m, false); },
+      live: applyLive
     };
 
     loadPad().then(function () {
+      renderGames();
       renderInspector();
       post('editor:ready');  // agora o C# pode chamar load()
     });
