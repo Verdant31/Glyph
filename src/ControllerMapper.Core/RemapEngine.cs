@@ -27,6 +27,11 @@ public sealed class RemapEngine
     private double _mouseVelX, _mouseVelY;
     private double _mouseAccumX, _mouseAccumY;
 
+    // Quanto de curso do gatilho conta como "apertado" quando ele e remapeado pra
+    // um botao/tecla/mouse (meia-pull). So vale pro modo digital; o passthrough
+    // analogico (sem remap) ignora isso.
+    private const float TriggerThreshold = 0.5f;
+
     public RemapEngine(Profile profile) => _profile = profile;
 
     public Profile Profile => _profile;
@@ -58,6 +63,13 @@ public sealed class RemapEngine
         float rx = ResolveAxis("RightStickX", input.RightStickX, defaultInvert: false, _keys);
         float ry = ResolveAxis("RightStickY", input.RightStickY, defaultInvert: true,  _keys);
 
+        // -------- Gatilhos: passthrough analogico OU botao digital (por threshold) --------
+        // Sem remap no perfil: o gatilho vai direto pro gatilho virtual (L2->LT, R2->RT).
+        // Com remap: vira um "toque" — apertado >= TriggerThreshold dispara o alvo
+        // (botao/tecla/mouse) e o gatilho virtual zera (foi repropósito).
+        float lt = ResolveTrigger("L2", input.LeftTrigger, ref x360, _keys, _mouse);
+        float rt = ResolveTrigger("R2", input.RightTrigger, ref x360, _keys, _mouse);
+
         // -------- Push pad (idempotente, sem edge detection) --------
         pad.Submit(new GamepadState
         {
@@ -66,9 +78,8 @@ public sealed class RemapEngine
             LeftStickY = ly,
             RightStickX = rx,
             RightStickY = ry,
-            // Gatilhos fixos nesta fase (L2->LT, R2->RT), como na POC.
-            LeftTrigger = input.LeftTrigger,
-            RightTrigger = input.RightTrigger,
+            LeftTrigger = lt,
+            RightTrigger = rt,
         });
 
         // -------- Push teclado/mouse (edge-detected) --------
@@ -132,6 +143,16 @@ public sealed class RemapEngine
         if (v > 1) v = 1;
         if (v < -1) v = -1;
         return (float)v;
+    }
+
+    // Gatilho -> passthrough analogico (sem remap) ou botao digital por threshold.
+    private float ResolveTrigger(string name, float value,
+        ref GamepadButtons x360, HashSet<VirtualKey> keys, HashSet<MouseButton> mouse)
+    {
+        var target = _profile.ResolveButton(name);
+        if (target == null) return value;                  // sem remap: L2->LT / R2->RT
+        if (value >= TriggerThreshold) DispatchButtonTarget(target, ref x360, keys, mouse);
+        return 0f;                                         // repropósito: nao alimenta o gatilho virtual
     }
 
     private void EmitKeyEdges(HashSet<VirtualKey> nowPressed, IKeyboardMouseSink km)
@@ -203,7 +224,7 @@ public sealed class RemapEngine
         {
             foreach (var (ds4Name, target) in profile.Buttons)
             {
-                if (!DefaultButtonMap.ContainsKey(ds4Name))
+                if (!DefaultButtonMap.ContainsKey(ds4Name) && !IsTriggerInput(ds4Name))
                 {
                     warnings.Add($"entrada DS4 desconhecida no perfil: '{ds4Name}' (sera ignorada)");
                     continue;
@@ -250,6 +271,11 @@ public sealed class RemapEngine
 
         return warnings;
     }
+
+    // Gatilhos analogicos: viram entradas de botao validas quando remapeados (L2/R2).
+    private static bool IsTriggerInput(string name) =>
+        name.Equals("L2", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("R2", StringComparison.OrdinalIgnoreCase);
 
     // =========================================================
     //  Tabelas de mapping (portadas de poc/RemapExp.cs)

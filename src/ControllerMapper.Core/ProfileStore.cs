@@ -49,6 +49,28 @@ public static class ProfileStore
         File.WriteAllText(Path.Combine(dir, id + ".json"), json);
     }
 
+    /// <summary>Exclui o perfil pelo id. O "default" (fallback) e protegido.</summary>
+    public static void Delete(string dir, string id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("id vazio", nameof(id));
+        if (string.Equals(id, "default", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("O perfil padrão não pode ser excluído.");
+        string path = Path.Combine(dir, id + ".json");
+        if (File.Exists(path)) File.Delete(path);
+    }
+
+    /// <summary>Copia um perfil pra um id novo (conteudo verbatim — preserva o
+    /// formato/chaves que o editor le). Retorna o id criado. Lanca se a origem
+    /// nao existir ou nao for um perfil valido.</summary>
+    public static string Duplicate(string dir, string id)
+    {
+        string json = File.ReadAllText(Path.Combine(dir, id + ".json"));
+        var profile = Profile.Parse(json);   // valida + da o nome pro slug
+        string newId = NewId(dir, string.IsNullOrWhiteSpace(profile.Name) ? id : profile.Name);
+        File.WriteAllText(Path.Combine(dir, newId + ".json"), json);
+        return newId;
+    }
+
     /// <summary>Gera um id de arquivo livre a partir de um nome (slug + sufixo se colidir).</summary>
     public static string NewId(string dir, string baseName = "novo-perfil")
     {

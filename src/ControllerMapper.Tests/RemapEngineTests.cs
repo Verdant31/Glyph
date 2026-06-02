@@ -105,6 +105,49 @@ public class RemapEngineTests
         Assert.Equal(0.5, pad.Last!.Value.RightTrigger, 3);
     }
 
+    [Fact]
+    public void Remapped_trigger_acts_as_button_past_threshold()
+    {
+        var engine = new RemapEngine(Profile.Parse(@"{""buttons"":{""R2"":""A""}}"));
+        var (pad, _) = Run(engine, new PhysicalState { RightTrigger = 1f });
+
+        Assert.True(pad.Last!.Value.Buttons.HasFlag(GamepadButtons.A));
+        Assert.Equal(0.0, pad.Last!.Value.RightTrigger, 3); // repropósito: nao alimenta mais o RT
+    }
+
+    [Fact]
+    public void Remapped_trigger_below_threshold_does_nothing()
+    {
+        var engine = new RemapEngine(Profile.Parse(@"{""buttons"":{""R2"":""A""}}"));
+        var (pad, _) = Run(engine, new PhysicalState { RightTrigger = 0.3f });
+
+        Assert.False(pad.Last!.Value.Buttons.HasFlag(GamepadButtons.A));
+        Assert.Equal(0.0, pad.Last!.Value.RightTrigger, 3); // gatilho remapeado nunca volta pro RT
+    }
+
+    [Fact]
+    public void Remapped_trigger_to_key_emits_edges()
+    {
+        var engine = new RemapEngine(Profile.Parse(@"{""buttons"":{""L2"":""key:Space""}}"));
+        var pad = new FakePad();
+        var sink = new FakeSink();
+
+        engine.Process(new PhysicalState { LeftTrigger = 1f }, pad, sink);   // apertado -> down
+        engine.Process(new PhysicalState { LeftTrigger = 0f }, pad, sink);   // solto    -> up
+
+        Assert.Equal(new[] { (VirtualKey.Space, true), (VirtualKey.Space, false) }, sink.Keys);
+        Assert.Equal(0.0, pad.Last!.Value.LeftTrigger, 3);
+    }
+
+    [Fact]
+    public void Validate_accepts_trigger_inputs()
+    {
+        var warnings = RemapEngine.Validate(Profile.Parse(
+            @"{""buttons"":{""L2"":""key:Space"",""R2"":""A""}}"));
+
+        Assert.Empty(warnings);
+    }
+
     // ---- teclado (edge detection) ----
     [Fact]
     public void Button_to_key_emits_down_then_up_on_edges()
