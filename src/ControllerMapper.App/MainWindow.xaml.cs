@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using ControllerMapper.Core;
 using ControllerMapper.Drivers;
 using Microsoft.Web.WebView2.Core;
@@ -36,6 +37,12 @@ public partial class MainWindow : Window
     // Sonda de leitura (so loga PhysicalState, sem esconder/virtual). Trigger: F10.
     private readonly ReaderProbe _probe = new();
 
+    // Leitor so-leitura pro highlight do editor quando o remap esta PAUSADO (abre o
+    // controle sem esconder/virtual/SendInput). Com o remap ativo, quem publica o
+    // estado e o _remap. So um dos dois roda por vez (contencao do device).
+    private readonly PreviewReader _preview = new();
+    private bool _previewStarting;
+
     // Sessao ativa: o controle e o perfil em uso enquanto o remap roda. Null quando
     // pausado. Alimentam o estado empurrado pra UI sem re-detectar.
     private DetectedController? _active;
@@ -48,6 +55,12 @@ public partial class MainWindow : Window
 
     // Perfil aberto no editor (id = nome do arquivo). Setado ao navegar pro editor.
     private string? _editingId;
+
+    // Editor aberto e recebendo highlight ao vivo do controle fisico. So vale
+    // quando o remap roda (e quem le o controle). Liga em editor:ready, desliga
+    // em ui-ready; o _liveTimer empurra o estado fisico pro editor ~30x/s.
+    private bool _editorLive;
+    private DispatcherTimer? _liveTimer;
 
     private static string ProfilesDir => Path.Combine(AppContext.BaseDirectory, "profiles");
 
@@ -84,6 +97,10 @@ public partial class MainWindow : Window
         core.WebMessageReceived += OnWebMessage;
         core.NavigationCompleted += async (_, _) =>
             await core.ExecuteScriptAsync(HostBridge);
+
+        // Empurra o estado fisico pro editor (highlight ao vivo) so quando ativo.
+        _liveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _liveTimer.Tick += (_, _) => PushLive();
 
         Web.Source = new Uri("https://glyph.app/index.html");
     }
@@ -128,6 +145,20 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Duplica um perfil e abre a copia no editor (pra ajustar o nome etc.).
+        if (msg is not null && msg.StartsWith("profile:duplicate:"))
+        {
+            DuplicateProfile(msg["profile:duplicate:".Length..]);
+            return;
+        }
+
+        // Exclui um perfil (o "default" e protegido no store).
+        if (msg is not null && msg.StartsWith("profile:delete:"))
+        {
+            DeleteProfile(msg["profile:delete:".Length..]);
+            return;
+        }
+
         // Grava o perfil editado (JSON vindo do editor). Valida antes de gravar.
         if (msg is not null && msg.StartsWith("editor:save:"))
         {
@@ -138,7 +169,9 @@ public partial class MainWindow : Window
         switch (msg)
         {
             case "ui-ready":
-                // A UI montou (glyph.js) e pediu o estado inicial.
+                // A UI montou (glyph.js) e pediu o estado inicial. Saiu do editor:
+                // para o highlight ao vivo (PushState reavalia o _liveTimer).
+                _editorLive = false;
                 PushState();
                 break;
             case "editor:new":
@@ -146,8 +179,11 @@ public partial class MainWindow : Window
                 NewProfile();
                 break;
             case "editor:ready":
-                // O editor montou e pediu o perfil pra carregar.
+                // O editor montou e pediu o perfil pra carregar. Liga o highlight ao
+                // vivo: sobe o leitor de preview (se o remap estiver pausado) e o timer.
                 PushEditorProfile();
+                _editorLive = true;
+                SyncLiveSources();
                 break;
             case "drag":
                 // DragMove() do WPF falha porque o WebView2 captura o mouse no HWND
@@ -187,6 +223,9 @@ public partial class MainWindow : Window
 
         try
         {
+            // Libera o controle do leitor de preview antes do remap abri-lo.
+            _preview.Stop();
+
             var detected = ControllerManager.Detect()
                 ?? throw new InvalidOperationException(
                     "Nenhum controle detectado. Conecte um DualShock 4, um 8BitDo no modo D, ou um controle XInput.");
@@ -265,6 +304,66 @@ public partial class MainWindow : Window
         string json = System.Text.Json.JsonSerializer.Serialize(state);
         if (Web.CoreWebView2 == null) return; // a janela pode ter fechado durante o await
         _ = core.ExecuteScriptAsync($"window.glyph&&window.glyph.render({json})");
+        SyncLiveSources();   // o remap pode ter ligado/desligado: reavalia as fontes ao vivo
+    }
+
+    // Decide as fontes do highlight ao vivo (chamada a cada mudanca de estado):
+    //  - editor aberto + remap PAUSADO  -> sobe o leitor de preview (so-leitura);
+    //  - editor aberto + remap ATIVO    -> o _remap ja publica; preview fica parado;
+    //  - editor fechado                 -> para tudo e limpa o realce no editor.
+    private void SyncLiveSources()
+    {
+        // Preview roda so com editor aberto e remap parado. O start e async (abre +
+        // calibra o controle ~500ms); guardado por _previewStarting/IsRunning.
+        if (_editorLive && !_remap.IsRunning && !_preview.IsRunning) StartPreviewAsync();
+        else if ((!_editorLive || _remap.IsRunning) && _preview.IsRunning) _preview.Stop();
+
+        if (_liveTimer == null) return;
+        bool want = _editorLive && (_remap.IsRunning || _preview.IsRunning);
+        if (want)
+        {
+            if (!_liveTimer.IsEnabled) _liveTimer.Start();
+        }
+        else if (_liveTimer.IsEnabled)
+        {
+            _liveTimer.Stop();
+            Web.CoreWebView2?.ExecuteScriptAsync("window.glyphEditor&&window.glyphEditor.live(null)");
+        }
+    }
+
+    // Abre o leitor de preview fora da thread de UI (Detect + Open calibram). Revalida
+    // o estado apos os awaits (o editor pode ter fechado / o remap ligado nesse meio).
+    private async void StartPreviewAsync()
+    {
+        if (_preview.IsRunning || _previewStarting) return;
+        _previewStarting = true;
+        try
+        {
+            var detected = await Task.Run(ControllerManager.Detect);
+            if (detected is null || !_editorLive || _remap.IsRunning) return;
+            await Task.Run(() => _preview.Start(detected.Reader));
+        }
+        catch { /* sem controle/abertura: segue sem preview */ }
+        finally { _previewStarting = false; }
+        SyncLiveSources();   // liga o timer agora que o preview (talvez) subiu
+    }
+
+    // Empurra o estado fisico (botoes + eixos) pro editor acender o controle no pad.
+    // Le da fonte ativa: o remap quando rodando, senao o leitor de preview.
+    private void PushLive()
+    {
+        var core = Web.CoreWebView2;
+        if (core == null) return;
+        int buttons;
+        (float lx, float ly, float rx, float ry, float lt, float rt) ax;
+        if (_remap.IsRunning) { buttons = _remap.LiveButtons; ax = _remap.LiveAxes; }
+        else if (_preview.IsRunning) { buttons = _preview.LiveButtons; ax = _preview.LiveAxes; }
+        else return;
+        string json = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            buttons, ax.lx, ax.ly, ax.rx, ax.ry, ax.lt, ax.rt,
+        });
+        _ = core.ExecuteScriptAsync($"window.glyphEditor&&window.glyphEditor.live({json})");
     }
 
     // Nome amigavel do perfil pra UI (o "default" tecnico vira "Padrao").
@@ -289,6 +388,29 @@ public partial class MainWindow : Window
         catch (Exception ex) { SetTitlebar("Glyph — erro: " + ex.Message); }
     }
 
+    // Duplica o perfil e abre a copia no editor (id novo derivado do nome).
+    private void DuplicateProfile(string id)
+    {
+        try
+        {
+            _editingId = ProfileStore.Duplicate(ProfilesDir, id);
+            Navigate("editor.html");
+        }
+        catch (Exception ex) { PushState(error: ex.Message); }
+    }
+
+    // Exclui o perfil e atualiza a lista. Se era o selecionado, volta pro default.
+    private void DeleteProfile(string id)
+    {
+        try
+        {
+            ProfileStore.Delete(ProfilesDir, id);
+            if (string.Equals(_selectedId, id, StringComparison.OrdinalIgnoreCase)) _selectedId = "default";
+            PushState();
+        }
+        catch (Exception ex) { PushState(error: ex.Message); }
+    }
+
     // Empurra o perfil em edicao pro editor (window.glyphEditor.load). O texto do
     // arquivo ja e um literal de objeto valido em JS, entao vai direto como objeto.
     private void PushEditorProfile()
@@ -310,7 +432,12 @@ public partial class MainWindow : Window
         try
         {
             ProfileStore.Save(ProfilesDir, _editingId, json);
-            _ = core?.ExecuteScriptAsync("window.glyphEditor&&window.glyphEditor.saved()");
+
+            // Validacao do engine (nunca bloqueia o save; so avisa). Vazio quando
+            // o editor gerou o perfil; util pra JSON importado/editado na mao.
+            var warnings = RemapEngine.Validate(Profile.Parse(json));
+            string warnJson = System.Text.Json.JsonSerializer.Serialize(warnings);
+            _ = core?.ExecuteScriptAsync($"window.glyphEditor&&window.glyphEditor.saved({warnJson})");
 
             // Se o perfil salvo e o que esta ATIVO agora, recarrega ao vivo (sem
             // pausar) — mesmo mecanismo da troca de perfil; o loop aplica na proxima volta.
@@ -448,6 +575,9 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _editorLive = false;   // corta um preview que esteja subindo durante o fechamento
+        _liveTimer?.Stop();
+        _preview.Dispose();
         _remap.Dispose(); // garante HidHide restaurado e pad desconectado
         _probe.Dispose();
         base.OnClosed(e);

@@ -32,7 +32,20 @@ public sealed class RemapService : IDisposable
     // proxima volta — toda mutacao do engine fica na thread do loop, sem corrida.
     private Profile? _pendingProfile;
 
+    // Snapshot do ultimo estado fisico lido, pro highlight ao vivo no editor. So
+    // o loop escreve; a UI le (sem lock — leitura levemente desatualizada de float
+    // e aceitavel pra um realce visual). Botoes como int (PhysicalButtons mask).
+    private volatile int _liveButtons;
+    private float _liveLx, _liveLy, _liveRx, _liveRy, _liveLt, _liveRt;
+
     public bool IsRunning => _running;
+
+    /// <summary>Mascara de <see cref="PhysicalButtons"/> pressionados agora (0 se parado/sem leitura).</summary>
+    public int LiveButtons => _liveButtons;
+
+    /// <summary>Deflexao dos sticks e gatilhos lidos agora — pro realce visual do editor.</summary>
+    public (float lx, float ly, float rx, float ry, float lt, float rt) LiveAxes =>
+        (_liveLx, _liveLy, _liveRx, _liveRy, _liveLt, _liveRt);
 
     /// <summary>Sobe a sessao de remap com o perfil e o controle detectado.</summary>
     public void Start(Profile profile, DetectedController controller)
@@ -121,14 +134,30 @@ public sealed class RemapService : IDisposable
                 sinceGood.Restart();
                 released = false;
                 _engine!.Process(state, _pad!, _sink!);
+                PublishLive(state);
             }
             else if (!released && sinceGood.ElapsedMilliseconds >= StallMs)
             {
                 _engine!.ReleaseAllHeld(_sink!);
                 _engine.StopMouse();
                 released = true;
+                ClearLive();
             }
         }
+    }
+
+    private void PublishLive(in PhysicalState s)
+    {
+        _liveButtons = (int)s.Buttons;
+        _liveLx = s.LeftStickX; _liveLy = s.LeftStickY;
+        _liveRx = s.RightStickX; _liveRy = s.RightStickY;
+        _liveLt = s.LeftTrigger; _liveRt = s.RightTrigger;
+    }
+
+    private void ClearLive()
+    {
+        _liveButtons = 0;
+        _liveLx = _liveLy = _liveRx = _liveRy = _liveLt = _liveRt = 0f;
     }
 
     // Emissor de mouse em cadencia fixa e alta (desacoplado da taxa de report).
@@ -162,6 +191,7 @@ public sealed class RemapService : IDisposable
     // Libera recursos e restaura estado externo. Chamado no Stop e no Start que falha.
     private void CleanupLocked()
     {
+        ClearLive();
         if (_highRes) { try { HighResTimer.End(); } catch { } _highRes = false; }
         try { if (_engine != null && _sink != null) _engine.ReleaseAllHeld(_sink); } catch { }
         try { _pad?.Dispose(); } catch { }
