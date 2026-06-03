@@ -40,16 +40,15 @@ Controle físico ──► leitura (HID / XInput) ──► RemapEngine (perfil)
 - **`ControllerMapper.App`** — a casca: tray + janela WebView2 *frameless* que serve a UI
   HTML/CSS de [`assets/ui-proto/`](./assets/ui-proto/). UI e engine conversam in-process, sem IPC.
 
-Detalhes de arquitetura em [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) e a decisão de stack
-em [`docs/adr/0001-stack-de-implementacao.md`](./docs/adr/0001-stack-de-implementacao.md).
-
 ## Controles suportados
 
 - **DualShock 4 (DS4)** — via HID (USB ou Bluetooth); gatilhos L2/R2 analógicos independentes.
 - **8BitDo** — nos modos DInput (HID) e XInput.
 - **Controles Xbox** e compatíveis — via XInput.
 
-Mais detalhes em [`docs/CONTROLLER_SUPPORT.md`](./docs/CONTROLLER_SUPPORT.md).
+> O HidHide oculta a metade HID do controle. Jogos que usam a API **XInput** continuam
+> enxergando controles em modo XInput mesmo ocultos — por isso, para um caminho 100% limpo,
+> prefira o **modo DInput** no controle.
 
 ## Pré-requisitos
 
@@ -109,7 +108,6 @@ controller-mapper/
 │  ├─ ControllerMapper.App/       # tray + janela WebView2 frameless
 │  └─ ControllerMapper.Tests/     # testes do Core (headless)
 ├─ assets/                    # UI (HTML/CSS) e identidade visual
-├─ docs/                      # arquitetura, ADRs, suporte a controles, roadmap
 └─ poc/                       # código de validação técnica (referência/sandbox)
 ```
 

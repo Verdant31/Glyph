@@ -10,9 +10,9 @@ using Microsoft.Web.WebView2.Core;
 namespace ControllerMapper.App;
 
 /// <summary>
-/// Casca frameless do app: hospeda o prototipo HTML/CSS (assets/ui-proto) no
-/// WebView2 e liga a titlebar HTML aos controles da janela. Prova de stack do
-/// scaffold — a logica de produto entra depois (ver docs/adr/0001).
+/// Casca frameless do app: hospeda a UI HTML/CSS (assets/ui-proto) no
+/// WebView2 e liga a titlebar HTML aos controles da janela. A logica de
+/// produto vive em Core/Drivers, orquestrada por RemapService.
 /// </summary>
 public partial class MainWindow : Window
 {

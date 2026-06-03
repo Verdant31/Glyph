@@ -1,5 +1,5 @@
-/* Glyph — design tokens. Fonte única da verdade do protótipo.
-   Derivado de docs/VISUAL_IDENTITY.md. Mapeia 1:1 para recursos WPF/WinUI depois. */
+/* Glyph — design tokens. Fonte única da verdade da UI.
+   Mapeia 1:1 para recursos WPF/WinUI depois. */
 
 :root {
   /* acentos (iguais nos dois temas) */

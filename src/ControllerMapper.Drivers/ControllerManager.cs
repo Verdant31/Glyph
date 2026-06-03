@@ -34,8 +34,7 @@ public static class ControllerManager
         // XInput: nao da pra ocultar a metade XUSB (o driver XUSB expoe XUSB pra
         // jogos XInput E HID pra DirectInput; o HidHide so esconde a metade HID, o
         // que nao resolve o dobrado em jogos XInput). Em vez de tentar, orientamos o
-        // usuario a usar o modo DInput, que e 100% hideavel e limpo. Ver pesquisa em
-        // docs/CONTROLLER_SUPPORT.md.
+        // usuario a usar o modo DInput, que e 100% hideavel e limpo.
         if (XInputController.AnyConnected())
             return new DetectedController(
                 "Controle XInput",
