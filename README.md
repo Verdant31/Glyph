@@ -1,29 +1,53 @@
 # Controller Mapper
 
-Aplicativo de desktop (Windows) para **remapeamento universal de controles**. Roda em
-segundo plano, detecta o jogo aberto e aplica automaticamente um perfil de mapeamento — o
-jogo enxerga um controle Xbox padrão (ou teclado/mouse), sem saber que houve tradução no meio.
-
-> Aplicativo completo e funcional. O código de produção vive em [`src/`](./src/); a pasta
-> [`poc/`](./poc/) guarda, apenas como referência histórica, os experimentos que validaram a
-> abordagem antes da implementação.
+Remapeador universal de controle pra Windows. Fica rodando em segundo plano, percebe qual
+jogo você abriu e troca o mapeamento sozinho. Pro jogo, o que aparece é um controle Xbox
+comum (ou teclado e mouse); ele nem fica sabendo que teve tradução no caminho.
 
 ---
 
+## Demonstração
+
+As telas do app. A interface é uma janela WebView2 sem moldura (internamente ela se chama
+Glyph).
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="assets/screenshots/perfis.png" alt="Tela de perfis">
+      <br><sub><b>Perfis</b> — sua biblioteca de mapeamentos, com o que está ativo agora em destaque.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/screenshots/editor.png" alt="Editor visual de mapeamento">
+      <br><sub><b>Editor visual</b> — clique num botão ou stick no mapa do controle e diga o que ele faz (controle, tecla ou mouse).</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="assets/screenshots/jogos.png" alt="Troca automática de perfil por jogo">
+      <br><sub><b>Troca por jogo</b> — declare qual perfil entra sozinho quando cada jogo abre.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/screenshots/onboarding.png" alt="Detecção do controle no onboarding">
+      <br><sub><b>Onboarding</b> — detecta o controle assim que ele conecta.</sub>
+    </td>
+  </tr>
+</table>
+
 ## O que ele faz
 
-- **Remapeia botões, sticks e gatilhos** por perfil — incluindo trocas de botão, inversão de
-  eixo, ajuste de deadzone e sensibilidade.
-- **Saída flexível:** o controle físico vira um **Xbox 360 virtual** (para jogos que falam
-  gamepad) ou emite **teclado e mouse** via `SendInput` (para jogos mouse+teclado).
-- **Troca de perfil automática:** observa os processos abertos e ativa o perfil declarado para
-  cada jogo; ao fechar, volta ao perfil anterior (pilha LIFO).
-- **Sem input dobrado:** oculta o controle físico dos outros apps via HidHide enquanto o app
-  segue lendo ele.
-- **Roda na bandeja:** fechar a janela esconde para a bandeja e o remap continua ativo; só
-  "Sair" encerra de fato. Instância única.
-- **Editor visual:** mapa do controle interativo (clique no botão/stick para configurar),
-  highlight ao vivo do input físico, e edição de perfis salva em disco.
+- Remapeia botão, stick e gatilho por perfil: troca de botão, inverte eixo, mexe em deadzone
+  e sensibilidade.
+- O controle físico pode virar um Xbox 360 virtual (pra jogo que fala gamepad) ou sair como
+  teclado e mouse via `SendInput` (pra jogo de mouse+teclado).
+- Troca de perfil sozinho. Ele observa os processos abertos e ativa o perfil que você marcou
+  pra cada jogo; quando o jogo fecha, volta pro perfil anterior (pilha LIFO).
+- Esconde o controle físico dos outros apps com o HidHide, então não chega input dobrado —
+  só o próprio app continua lendo ele.
+- Mora na bandeja. Fechar a janela só esconde, o remap continua ativo; quem encerra de vez é
+  o "Sair". Roda uma instância só.
+- Editor visual: um mapa do controle onde você clica no botão ou stick pra configurar, com o
+  input físico acendendo ao vivo. Os perfis ficam salvos em disco.
 
 ## Como funciona
 
@@ -33,40 +57,42 @@ Controle físico ──► leitura (HID / XInput) ──► RemapEngine (perfil)
         └─ oculto dos outros apps via HidHide
 ```
 
-- **`ControllerMapper.Core`** — engine puro de remapeamento (perfis, deadzones, transforms,
-  troca automática). Sem dependência de driver ou UI, testável headless.
-- **`ControllerMapper.Drivers`** — camada Win32/driver atrás de interfaces: leitura HID,
-  ViGEmBus (controle virtual), HidHide (ocultar o físico), SendInput, watcher de processos (WMI).
-- **`ControllerMapper.App`** — a casca: tray + janela WebView2 *frameless* que serve a UI
-  HTML/CSS de [`assets/ui-proto/`](./assets/ui-proto/). UI e engine conversam in-process, sem IPC.
+- `ControllerMapper.Core` é a engine de remapeamento (perfis, deadzones, transforms, troca
+  automática). Não depende de driver nem de UI, dá pra testar headless.
+- `ControllerMapper.Drivers` é a parte Win32/driver, escondida atrás de interfaces: leitura
+  HID, ViGEmBus (controle virtual), HidHide (esconde o físico), SendInput e o watcher de
+  processos por WMI.
+- `ControllerMapper.App` é a casca: tray mais a janela WebView2 sem moldura que serve a UI
+  HTML/CSS de [`assets/ui-proto/`](./assets/ui-proto/). UI e engine conversam no mesmo
+  processo, sem IPC.
 
 ## Controles suportados
 
-- **DualShock 4 (DS4)** — via HID (USB ou Bluetooth); gatilhos L2/R2 analógicos independentes.
-- **8BitDo** — nos modos DInput (HID) e XInput.
-- **Controles Xbox** e compatíveis — via XInput.
+- DualShock 4 (DS4) por HID, em USB ou Bluetooth. L2/R2 vêm analógicos e independentes.
+- 8BitDo, tanto em DInput (HID) quanto em XInput.
+- Xbox e compatíveis, por XInput.
 
-> O HidHide oculta a metade HID do controle. Jogos que usam a API **XInput** continuam
-> enxergando controles em modo XInput mesmo ocultos — por isso, para um caminho 100% limpo,
-> prefira o **modo DInput** no controle.
+Uma ressalva sobre o HidHide: ele esconde só a metade HID do controle. Jogo que usa a API
+XInput continua enxergando controles XInput mesmo escondidos. Se você quer um caminho 100%
+limpo, deixe o controle em modo DInput.
 
 ## Pré-requisitos
 
-- **Windows 10/11 (x64)**
-- **.NET 8 SDK**
-- **ViGEmBus** — driver do controle virtual ([nefarius/ViGEmBus](https://github.com/nefarius/ViGEmBus))
-- **HidHide** — driver para ocultar o controle físico ([nefarius/HidHide](https://github.com/nefarius/HidHide))
+- Windows 10/11 (x64)
+- .NET 8 SDK
+- ViGEmBus, o driver do controle virtual ([nefarius/ViGEmBus](https://github.com/nefarius/ViGEmBus))
+- HidHide, pra esconder o controle físico ([nefarius/HidHide](https://github.com/nefarius/HidHide))
 
-Para instalar tudo de uma vez, abra o **PowerShell como Administrador** na raiz do projeto e rode:
+Pra instalar tudo de uma vez, abra o PowerShell como Administrador na raiz do projeto e rode:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-O script instala/verifica `.NET 8 SDK`, `ViGEmBus` e `HidHide` via `winget`.
+O script confere e instala `.NET 8 SDK`, `ViGEmBus` e `HidHide` via `winget`.
 
-> **Reinicie o Windows** se algum driver de kernel foi instalado agora — eles costumam só ficar
-> 100% ativos após um reboot.
+Se algum driver de kernel foi instalado agora, reinicie o Windows. Eles costumam só ficar
+100% depois de um reboot.
 
 ## Rodando o app
 
@@ -74,10 +100,10 @@ O script instala/verifica `.NET 8 SDK`, `ViGEmBus` e `HidHide` via `winget`.
 dotnet run --project src/ControllerMapper.App -c Release
 ```
 
-O app sobe na bandeja. Conecte o controle, escolha um perfil e clique em **Ativar**. Use o
-editor para criar/ajustar perfis e declarar quais executáveis disparam a troca automática.
+O app sobe na bandeja. Conecte o controle, escolha um perfil e clique em Ativar. O editor é
+onde você cria e ajusta perfis e define quais executáveis disparam a troca automática.
 
-Para rodar os testes do engine (não precisam de driver nem de controle físico):
+Os testes da engine não precisam de driver nem de controle físico:
 
 ```powershell
 dotnet test src/ControllerMapper.Tests
@@ -85,16 +111,17 @@ dotnet test src/ControllerMapper.Tests
 
 ## Perfis
 
-Perfis são arquivos JSON (botões + transforms de eixo + lista de `.exe` que ativam a auto-troca).
-Os exemplos do app ficam em [`src/ControllerMapper.App/profiles/`](./src/ControllerMapper.App/profiles/):
+Cada perfil é um arquivo JSON: botões, transforms de eixo e a lista de `.exe` que disparam a
+auto-troca. Os exemplos vão junto com o app, em
+[`src/ControllerMapper.App/profiles/`](./src/ControllerMapper.App/profiles/):
 
 - `default.json` — passthrough 1:1 (DS4 → Xbox).
 - `swap-ab.json` — troca os botões de ação.
-- `fps-wasd.json` — stick esquerdo → WASD, stick direito → mouse.
-- `mira-suave.json` — sensibilidade/curva de mira ajustada.
+- `fps-wasd.json` — stick esquerdo vira WASD, stick direito vira mouse.
+- `mira-suave.json` — sensibilidade e curva de mira ajustadas.
 
-O que não está no perfil cai no mapeamento padrão (fall-through), então perfis curtos só
-listam as diferenças.
+O que o perfil não lista cai no mapeamento padrão (fall-through), então perfil curto só
+precisa descrever as diferenças.
 
 ## Estrutura do projeto
 
@@ -113,10 +140,10 @@ controller-mapper/
 
 ## Notas de desenvolvimento
 
-A pasta [`poc/`](./poc/) contém os experimentos que provaram a viabilidade técnica (leitura de
+A pasta [`poc/`](./poc/) tem os experimentos que rodei antes de montar o app: leitura de
 controle, controle virtual, ocultação do físico, passthrough, perfis, saída de teclado/mouse,
-troca por jogo, latência). É **referência e sandbox**, não código de produção — o app em `src/`
-foi reescrito sobre essa base.
+troca por jogo e latência. Ficou no repo como referência; o app em `src/` foi reescrito por
+cima dela.
 
 ## Licença
 
