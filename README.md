@@ -11,28 +11,21 @@ comum (ou teclado e mouse); ele nem fica sabendo que teve tradução no caminho.
 As telas do app. A interface é uma janela WebView2 sem moldura (internamente ela se chama
 Glyph).
 
-<table>
-  <tr>
-    <td width="50%">
-      <img src="assets/screenshots/perfis.png" alt="Tela de perfis">
-      <br><sub><b>Perfis</b> — sua biblioteca de mapeamentos, com o que está ativo agora em destaque.</sub>
-    </td>
-    <td width="50%">
-      <img src="assets/screenshots/editor.png" alt="Editor visual de mapeamento">
-      <br><sub><b>Editor visual</b> — clique num botão ou stick no mapa do controle e diga o que ele faz (controle, tecla ou mouse).</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="assets/screenshots/jogos.png" alt="Troca automática de perfil por jogo">
-      <br><sub><b>Troca por jogo</b> — declare qual perfil entra sozinho quando cada jogo abre.</sub>
-    </td>
-    <td width="50%">
-      <img src="assets/screenshots/onboarding.png" alt="Detecção do controle no onboarding">
-      <br><sub><b>Onboarding</b> — detecta o controle assim que ele conecta.</sub>
-    </td>
-  </tr>
-</table>
+**Perfis** — sua biblioteca de mapeamentos, com o que está ativo agora em destaque.
+
+![Tela de perfis](assets/screenshots/perfis.png)
+
+**Editor visual** — clique num botão ou stick no mapa do controle e diga o que ele faz (controle, tecla ou mouse).
+
+![Editor visual de mapeamento](assets/screenshots/editor.png)
+
+**Troca por jogo** — declare qual perfil entra sozinho quando cada jogo abre.
+
+![Troca automática de perfil por jogo](assets/screenshots/jogos.png)
+
+**Onboarding** — detecta o controle assim que ele conecta.
+
+![Detecção do controle no onboarding](assets/screenshots/onboarding.png)
 
 ## O que ele faz
 
@@ -108,6 +101,30 @@ Os testes da engine não precisam de driver nem de controle físico:
 ```powershell
 dotnet test src/ControllerMapper.Tests
 ```
+
+## Gerar um .exe (uso próprio)
+
+Pra não ficar rodando `dotnet run` toda vez, dá pra publicar um executável. Não precisa
+assinar nada: assinatura só serve pra distribuir pros outros sem o aviso do SmartScreen, e um
+build que você mesmo gera roda direto.
+
+```powershell
+dotnet publish src/ControllerMapper.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+```
+
+O resultado sai em `src/ControllerMapper.App/bin/Release/net8.0-windows/win-x64/publish/`. Daí
+é só criar um atalho do `ControllerMapper.App.exe`.
+
+Alguns detalhes:
+
+- `--self-contained true` leva o runtime do .NET junto, então roda até em máquina sem .NET
+  instalado (o pacote fica em ~150 MB). Se você já tem o .NET 8 Desktop Runtime, use
+  `--self-contained false` pra um pacote bem menor.
+- As pastas `ui/` e `profiles/` ficam ao lado do `.exe` (é de lá que o app lê), então mantenha
+  a pasta `publish/` inteira junto.
+- Não ligue o `PublishTrimmed`: o WPF não é compatível com trimming e quebra em runtime.
+- A máquina ainda precisa do WebView2 Runtime (já vem no Windows 11) e dos drivers ViGEmBus e
+  HidHide (o `setup.ps1` resolve).
 
 ## Perfis
 
